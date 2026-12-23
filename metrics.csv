@@ -1,59 +1,34 @@
 metric,value
 schema_version,1.0
-timestamp,2026-11-10T19:20:23.510418Z
-commit_sha,d3d0f1d0f129710eab503904c1f9c8d6cc883be0
-commit_message,"Domain check for any TLD: IANA RDAP bootstrap, check_domain, python -m brand domains (#21)
-
-* Domain check for any TLD: IANA RDAP bootstrap, check_domain with source and check time, python -m brand domains
-
-- rdap_server() resolves a TLD's registry RDAP server from IANA's bootstrap file
-  (RFC 9224), RDAP_SERVERS still taking precedence and covering an offline fetch.
-- check_domain() returns available, the deciding pass and checked_utc; a name RDAP
-  calls free is confirmed with WHOIS, which shows reserved or blocked names.
-- WHOIS: only an explicit not-found is available; an empty or throttled answer is
-  None, never True (python-whois raises WhoisDomainNotFoundError on not-found).
-- python -m brand domains NAME... --tlds ... [--json]: registry-only, never a
-  registrar search page.
-
-Refs thorwhalen/my_skills#74
-
-* check_domain: WHOIS confirmation optional (scorers skip it), bootstrap failure cached and malformed entries skipped, export brand.check_domain
-
-Review fixes: the dns_* scorers stay fast; an unreachable or malformed IANA
-file costs one fetch, not one per domain; quiet python-whois; source
-rdap+whois when the confirmation ran.
-
-Closes thorwhalen/my_skills#74"
+timestamp,2026-12-23T18:28:49.512778Z
+commit_sha,a0c75db3bd9879fabd6a6eb659463ffe043633c5
+commit_message,Merge aff991ccb11d1c9fa18477c5ec3202691f8bf507 into de95ee2e069acfb3059d0a611c8a9795af3b4d5f
 python_version,3.10
-metrics.umpyre_stats.num_functions,18326
-metrics.umpyre_stats.num_classes,3321
-metrics.umpyre_stats.total_lines,608409
-metrics.umpyre_stats.empty_lines,76332
-metrics.umpyre_stats.comment_lines,36838
-metrics.umpyre_stats.docs_lines,82034
-metrics.umpyre_stats.function_lines,305235
-metrics.umpyre_stats.empty_lines_ratio,0.12546165490648561
-metrics.umpyre_stats.comment_lines_ratio,0.060548085251861825
-metrics.umpyre_stats.function_lines_ratio,0.5016937619265988
-metrics.umpyre_stats.mean_lines_per_function,16.655844155844157
-metrics.umpyre_stats.files_analyzed,1305
-metrics.umpyre_stats.pypi_version,0.1.17
-metrics.umpyre_stats.errors,"[""test_func_inspect_special_encoding.py: 'utf-8' codec can't decode byte 0xa4 in position 64: invalid start byte""]"
-metrics.umpyre_stats.total_errors,1
+metrics.umpyre_stats.num_functions,185
+metrics.umpyre_stats.num_classes,9
+metrics.umpyre_stats.total_lines,5029
+metrics.umpyre_stats.empty_lines,887
+metrics.umpyre_stats.comment_lines,276
+metrics.umpyre_stats.docs_lines,708
+metrics.umpyre_stats.function_lines,3109
+metrics.umpyre_stats.empty_lines_ratio,0.17637701332272818
+metrics.umpyre_stats.comment_lines_ratio,0.05488168621992444
+metrics.umpyre_stats.function_lines_ratio,0.6182143567309605
+metrics.umpyre_stats.mean_lines_per_function,16.805405405405406
+metrics.umpyre_stats.files_analyzed,22
+metrics.umpyre_stats.pypi_version,0.1.18
 metrics.workflow_status.last_run_status,success
-metrics.workflow_status.last_success_timestamp,2026-11-10T19:17:37Z
+metrics.workflow_status.last_success_timestamp,2026-11-10T19:21:48Z
 metrics.workflow_status.recent_failure_count,0
-metrics.workflow_status.run_url,https://github.com/thorwhalen/brand/actions/runs/42883577454
+metrics.workflow_status.run_url,https://github.com/thorwhalen/brand/actions/runs/42884435197
 metrics.workflow_status.total_runs_analyzed,10
-metrics.wily.cyclomatic_avg,0.0
-metrics.wily.maintainability_index,0.0
-metrics.wily.total_loc,0
-metrics.wily.files_analyzed,0
-metrics.wily.error,"wily build failed: [31mFailed to setup archiver: 'Dirty repository, make sure you commit/stash files first'[0m
-"
+metrics.wily.cyclomatic_avg,3.4642857142857144
+metrics.wily.maintainability_index,64.33753492745797
+metrics.wily.total_loc,6930
+metrics.wily.files_analyzed,35
 metrics.coverage.line_coverage,0.0
 metrics.coverage.branch_coverage,0.0
 metrics.coverage.statements_covered,0
 metrics.coverage.statements_total,0
 metrics.coverage.error,No coverage file found
-collection_duration_seconds,6.082515001296997
+collection_duration_seconds,1.1311302185058594
