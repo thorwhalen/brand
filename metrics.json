@@ -1,7 +1,7 @@
 {
-  "collection_duration_seconds": 1.3824937343597412,
-  "commit_message": "An unanswered registry makes a name unknown; resume reads the right stage\n\n- company_us_states returns None when a registry gave no answer and the others have\n  no such name, and finds names with marks or a suffix word in them (\"A.B.C.\", \"Co-op\").\n- A name whose domain check got no answer is not stored, so it is asked again.\n- run_pipeline(resume_from=) prefers the folder of the pipeline's own stage, and given\n  names are saved to resume from.\n\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>",
-  "commit_sha": "b86b3290c888be5baf530fe8b8bda0ea89778a3c",
+  "collection_duration_seconds": 1.6664481163024902,
+  "commit_message": "Merge b86b3290c888be5baf530fe8b8bda0ea89778a3c into de95ee2e069acfb3059d0a611c8a9795af3b4d5f",
+  "commit_sha": "20b0899c27dd69bb7c0a84a59cd9fdf81a740cae",
   "metrics": {
     "coverage": {
       "branch_coverage": 0.0,
@@ -41,6 +41,6 @@
   },
   "python_version": "3.10",
   "schema_version": "1.0",
-  "timestamp": "2026-12-23T18:38:38.459163Z",
+  "timestamp": "2026-12-23T18:38:44.868576Z",
   "workflow_status": {}
 }
