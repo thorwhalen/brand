@@ -371,16 +371,10 @@ def run_pipeline(
     if resume_from is not None and resume_from > 0:
         # Load candidates from previous stage
         prev_stage_idx = resume_from - 1
-        prev_dirs = sorted(
-            d
-            for d in os.listdir(proj_dir)
-            if d.startswith(f"stage_{prev_stage_idx:02d}_")
-        )
-        # an earlier run of other stages may have left its own folder for this index
-        expected = type(stages[prev_stage_idx]).__name__.lower()
-        prev_dirs.sort(key=lambda d: d != f"stage_{prev_stage_idx:02d}_{expected}")
-        if prev_dirs:
-            prev_path = os.path.join(proj_dir, prev_dirs[0], "results.json")
+        if 0 <= prev_stage_idx < len(stages):
+            stage_type = type(stages[prev_stage_idx]).__name__.lower()
+            prev_dir = f"stage_{prev_stage_idx:02d}_{stage_type}"
+            prev_path = os.path.join(proj_dir, prev_dir, "results.json")
             if os.path.exists(prev_path):
                 candidates = _saved_candidates(_read_json(prev_path))
         if candidates is None:

@@ -288,7 +288,11 @@ def process_names(
             sleep(1)
         if progress_prints:
             print_progress(f"{i}: {name}", refresh=same_line_print)
-        available = check_domain(name + domain_suffix)["available"]
+        try:
+            available = check_domain(name + domain_suffix)["available"]
+        except Exception as e:  # one bad name does not stop the others
+            print(f"!!! {type(e).__name__}: {e}")
+            available = None
         if available is None:
             print(f"!!! No answer: {name}{domain_suffix}")
         elif not available:

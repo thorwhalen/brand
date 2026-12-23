@@ -40,3 +40,12 @@ def test_resuming_reads_the_stage_of_the_pipeline_not_a_leftover():
     whole = run_pipeline(stages, project_name="demo")["candidates"]
     resumed = run_pipeline(stages, project_name="demo", resume_from=2)
     assert len(whole) == 4 and resumed["candidates"] == whole
+
+
+@pytest.mark.parametrize("resume_from", [2, 4])
+def test_resuming_after_a_stage_that_never_ran_is_refused(resume_from):
+    names = Generate("from_list", params={"names": NAMES})
+    run_pipeline([names, Filter(top_n=1)], project_name="demo")
+    stages = [names, Score(["name_length"]), Score(["syllables"])]
+    with pytest.raises(FileNotFoundError, match="no artifacts found for stage"):
+        run_pipeline(stages, project_name="demo", resume_from=resume_from)

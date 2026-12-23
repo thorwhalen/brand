@@ -71,6 +71,8 @@ def test_a_name_of_two_words_is_found_however_it_is_written(dataset, entity):
         ("Co-op", "CO-OP LLC"),
         ("PC Works", "PC WORKS LLC"),
         ("Élan", "ÉLAN LLC"),
+        ("Élan", "ELAN LLC"),
+        ("Café Lumex", "CAFE LUMEX LLC"),
         ("Levi's", "LEVIS LLC"),
     ],
 )
@@ -83,6 +85,19 @@ def test_a_name_with_marks_or_a_suffix_word_in_it_is_found(dataset, name, entity
 def test_a_name_with_nothing_to_look_for_is_unknown(dataset, name):
     assert _matches(name) is None
     assert brand.scorers["company_us_states"](name) is None
+
+
+@pytest.mark.parametrize(
+    "name, entity", [("A.B.C.", "ABC INC"), ("Co-op", "CO-OP LLC"), ("Élan", "ELAN LLC")]
+)
+def test_the_plain_spelling_is_found_among_too_many_others(
+    dataset, monkeypatch, name, entity
+):
+    monkeypatch.setattr(company, "_SOCRATA_ROW_LIMIT", 20)
+    dataset += [f"Albany Elan Coop {i}, Tour Operator" for i in range(50)]
+    assert _matches(name) is None
+    dataset += [entity]
+    assert _matches(name) == [entity]
 
 
 def test_the_row_limit_leaves_room_for_a_common_word():

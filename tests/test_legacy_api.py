@@ -93,6 +93,32 @@ def test_a_name_without_an_answer_is_asked_again(registry, monkeypatch, capsys):
     assert store["available_names.p"] == {"free", "unanswered"}
 
 
+def test_a_name_that_cannot_be_checked_does_not_stop_the_others(registry, monkeypatch):
+    def resolve(domain):
+        domain.encode("idna")  # as the real one does
+        raise OSError("does not resolve")
+
+    monkeypatch.setattr("socket.gethostbyname", resolve)
+    monkeypatch.setattr(base, "sleep", lambda seconds: None)
+    registry["rdap"]["free.com"] = True
+    store = {}
+    base.process_names(["", "x" * 64, "free"], store)
+    assert store["available_names.p"] == {"free"} and not store["not_available.p"]
+
+
+def test_batch_check_resolves_each_name_once(registry, monkeypatch):
+    asked = []
+
+    def resolve(domain):
+        asked.append(domain)
+        raise OSError("does not resolve")
+
+    monkeypatch.setattr("socket.gethostbyname", resolve)
+    registry["rdap"]["free.com"] = True
+    result = brand.batch_check_available(["free"], whois_batch_sleep=0)
+    assert result["available"] == ["free"] and asked == ["free.com"]
+
+
 def test_domain_name_is_available(registry, capsys):
     registry["dns"]["resolves.com"] = True
     registry["rdap"].update({"free.com": True, "registered.com": False})
