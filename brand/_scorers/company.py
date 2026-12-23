@@ -58,16 +58,26 @@ def normalize_entity_name(s: str) -> str:
     'thoremin'
     >>> normalize_entity_name("THE LUMEX COMPANY LLC")
     'lumex'
-    >>> normalize_entity_name("Élan")
-    'elan'
     """
-    s = _CORP_SUFFIXES.sub("", _without_accents(s).lower().strip())
+    s = _CORP_SUFFIXES.sub("", s.lower().strip())
     return re.sub(r"[^a-z0-9]", "", s)
 
 
+def _name_keys(s: str) -> set[str]:
+    """What *s* is compared by: two names that share one of these are the same.
+
+    With its accents taken off, and with its other characters left out: "²" may be a
+    digit of the name or a sign beside it, and either way the name is not free.
+
+    >>> sorted(_name_keys("Élan")), sorted(_name_keys("The Company"))
+    (['elan', 'lan'], [])
+    """
+    return {normalize_entity_name(t) for t in (s, _without_accents(s))} - {""}
+
+
 def _exact_matches(name: str, entity_names) -> list[str]:
-    target = normalize_entity_name(name)
-    return [n for n in entity_names if target and normalize_entity_name(n) == target]
+    target = _name_keys(name)
+    return [n for n in entity_names if target & _name_keys(n)]
 
 
 # ---------------------------------------------------------------------------
@@ -177,7 +187,7 @@ def us_state_registry_matches(name: str, *, registries=None) -> dict:
     one typed without its accents ("Zoe") when the registry has them ("ZOË LLC").
     """
     registries = STATE_REGISTRIES if registries is None else registries
-    if not normalize_entity_name(name):
+    if not _name_keys(name):
         return dict.fromkeys(registries)
     out = {}
     is_searchable = bool(_socrata_name_patterns(name))
@@ -374,12 +384,12 @@ def trademark_conflicts_us(
 
     ``classes=None`` means any class.
     """
-    target = normalize_entity_name(name)
+    target = _name_keys(name)
     return [
         t
         for t in uspto_trademarks(name)
         if t["alive"]
-        and normalize_entity_name(t["wordmark"]) == target
+        and target & _name_keys(t["wordmark"])
         and (classes is None or set(t["classes"]) & set(classes))
     ]
 
