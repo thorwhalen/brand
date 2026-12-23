@@ -1,7 +1,7 @@
 {
-  "collection_duration_seconds": 1.1311302185058594,
-  "commit_message": "Merge aff991ccb11d1c9fa18477c5ec3202691f8bf507 into de95ee2e069acfb3059d0a611c8a9795af3b4d5f",
-  "commit_sha": "a0c75db3bd9879fabd6a6eb659463ffe043633c5",
+  "collection_duration_seconds": 1.2598967552185059,
+  "commit_message": "Failed checks are not free names; registry search and resume see every candidate\n\n- The older availability functions ask the same places as the scorers\n  (check_domain, the npm registry), and a check without an answer no longer\n  counts as available.\n- company_us_states finds the exact name however many longer names start like it,\n  and names of several words however they are written. A cut answer is unknown.\n- run_pipeline(resume_from=) reads what Generate and Filter stages saved.\n\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>",
+  "commit_sha": "aff991ccb11d1c9fa18477c5ec3202691f8bf507",
   "metrics": {
     "coverage": {
       "branch_coverage": 0.0,
@@ -41,6 +41,6 @@
   },
   "python_version": "3.10",
   "schema_version": "1.0",
-  "timestamp": "2026-12-23T18:28:49.512778Z",
+  "timestamp": "2026-12-23T18:28:53.026834Z",
   "workflow_status": {}
 }
