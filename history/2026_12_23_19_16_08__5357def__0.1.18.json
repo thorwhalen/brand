@@ -1,0 +1,46 @@
+{
+  "collection_duration_seconds": 1.541654348373413,
+  "commit_message": "Fold compatibility characters; no answer for a name without a plain letter\n\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>",
+  "commit_sha": "5357def3e881e80dbc43e481a1a93a1993084363",
+  "metrics": {
+    "coverage": {
+      "branch_coverage": 0.0,
+      "error": "No coverage file found",
+      "line_coverage": 0.0,
+      "statements_covered": 0,
+      "statements_total": 0
+    },
+    "umpyre_stats": {
+      "comment_lines": 277,
+      "comment_lines_ratio": 0.054239279420403366,
+      "docs_lines": 728,
+      "empty_lines": 900,
+      "empty_lines_ratio": 0.17622870569806148,
+      "files_analyzed": 22,
+      "function_lines": 3170,
+      "function_lines_ratio": 0.6207166634031721,
+      "mean_lines_per_function": 16.772486772486772,
+      "num_classes": 9,
+      "num_functions": 189,
+      "pypi_version": "0.1.18",
+      "total_lines": 5107
+    },
+    "wily": {
+      "cyclomatic_avg": 3.4353932584269664,
+      "files_analyzed": 35,
+      "maintainability_index": 63.43086054077934,
+      "total_loc": 7184
+    },
+    "workflow_status": {
+      "last_run_status": "success",
+      "last_success_timestamp": "2026-12-23T19:02:18Z",
+      "recent_failure_count": 0,
+      "run_url": "https://github.com/thorwhalen/brand/actions/runs/51413496506",
+      "total_runs_analyzed": 10
+    }
+  },
+  "python_version": "3.10",
+  "schema_version": "1.0",
+  "timestamp": "2026-12-23T19:16:08.531478Z",
+  "workflow_status": {}
+}
