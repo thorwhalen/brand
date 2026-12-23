@@ -372,7 +372,11 @@ def run_pipeline(
         # Load candidates from previous stage
         prev_stage_idx = resume_from - 1
         if 0 <= prev_stage_idx < len(stages):
-            stage_type = type(stages[prev_stage_idx]).__name__.lower()
+            stage_type = next(
+                t.__name__.lower()
+                for t in (Generate, Score, Filter)
+                if isinstance(stages[prev_stage_idx], t)
+            )
             prev_dir = f"stage_{prev_stage_idx:02d}_{stage_type}"
             prev_path = os.path.join(proj_dir, prev_dir, "results.json")
             if os.path.exists(prev_path):

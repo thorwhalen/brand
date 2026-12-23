@@ -49,3 +49,17 @@ def test_resuming_after_a_stage_that_never_ran_is_refused(resume_from):
     stages = [names, Score(["name_length"]), Score(["syllables"])]
     with pytest.raises(FileNotFoundError, match="no artifacts found for stage"):
         run_pipeline(stages, project_name="demo", resume_from=resume_from)
+
+
+def test_resuming_after_a_stage_of_a_subclass():
+    class NameLength(Score):
+        """A stage of the caller's own."""
+
+    stages = [
+        Generate("from_list", params={"names": NAMES}),
+        NameLength(["name_length"]),
+        Filter(top_n=2),
+    ]
+    whole = run_pipeline(stages, project_name="demo")["candidates"]
+    resumed = run_pipeline(stages, project_name="demo", resume_from=2)["candidates"]
+    assert resumed == whole

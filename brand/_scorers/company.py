@@ -36,8 +36,16 @@ _CORP_SUFFIXES = re.compile(
 )
 
 
+# the letters that are not a plain one with a mark, as registries write them
+_PLAIN_LETTERS = str.maketrans(
+    {"ø": "o", "ł": "l", "đ": "d", "ß": "ss", "æ": "ae", "œ": "oe"}
+    | {"Ø": "O", "Ł": "L", "Đ": "D", "ẞ": "SS", "Æ": "AE", "Œ": "OE"}
+)
+
+
 def _without_accents(s: str) -> str:
-    decomposed = unicodedata.normalize("NFKD", s)
+    # not NFKD, which makes letters of signs such as "™"
+    decomposed = unicodedata.normalize("NFD", s).translate(_PLAIN_LETTERS)
     return "".join(ch for ch in decomposed if not unicodedata.combining(ch))
 
 
@@ -106,14 +114,18 @@ def _socrata_name_patterns(name: str) -> list[str]:
     >>> _socrata_name_patterns("Zoë Co-op")
     ['ZO%OP%', 'THE ZO%OP%', 'ZO%CO%OP%', 'THE ZO%CO%OP%']
     """
-    core = _CORP_SUFFIXES.sub(" ", name.lower())
-    starts = [re.sub(r"[^a-z0-9]+", "%", s.strip()) for s in (core, name.lower())]
-    return [
+    name = unicodedata.normalize("NFC", name).lower()
+    starts = [
+        re.sub(r"[^a-z0-9]+", "%", s.strip())
+        for s in (_CORP_SUFFIXES.sub(" ", name), name)
+    ]
+    patterns = [
         f"{article}{start.rstrip('%')}%".upper()
         for start in dict.fromkeys(starts)
         if start.strip("%")
         for article in ("", "the ")
     ]
+    return patterns or _socrata_plain_patterns(name)
 
 
 def _socrata_plain_patterns(name: str) -> list[str]:
