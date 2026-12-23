@@ -1,5 +1,5 @@
 {
-  "collection_duration_seconds": 1.345738172531128,
+  "collection_duration_seconds": 1.3068981170654297,
   "commit_message": "Failed checks are not free names; registry search and resume see every candidate (#22)\n\n* Failed checks are not free names; registry search and resume see every candidate\n\n- The older availability functions ask the same places as the scorers\n  (check_domain, the npm registry), and a check without an answer no longer\n  counts as available.\n- company_us_states finds the exact name however many longer names start like it,\n  and names of several words however they are written. A cut answer is unknown.\n- run_pipeline(resume_from=) reads what Generate and Filter stages saved.\n\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>\n\n* An unanswered registry makes a name unknown; resume reads the right stage\n\n- company_us_states returns None when a registry gave no answer and the others have\n  no such name, and finds names with marks or a suffix word in them (\"A.B.C.\", \"Co-op\").\n- A name whose domain check got no answer is not stored, so it is asked again.\n- run_pipeline(resume_from=) prefers the folder of the pipeline's own stage, and given\n  names are saved to resume from.\n\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>\n\n* Accents and plain spellings are found; a bad name stops no batch; resume is strict\n\n- The registry search folds accents, and asks again for the plain spellings when there\n  are too many names that start alike.\n- process_names goes on after a name that cannot be checked.\n- run_pipeline(resume_from=) reads the previous stage's own folder only.\n\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>\n\n* Fold the letters registries write plainly, not signs; resume after a stage subclass\n\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>\n\n* Fold compatibility characters; no answer for a name without a plain letter\n\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>\n\n* A name is the same as another with or without its accents and signs\n\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>\n\n---------\n\nCo-authored-by: Claude Opus 5.6 <noreply@anthropic.com>",
   "commit_sha": "7e80587cba825d901b637c23ac43149f71b80c4e",
   "metrics": {
@@ -41,6 +41,6 @@
   },
   "python_version": "3.10",
   "schema_version": "1.0",
-  "timestamp": "2026-12-23T19:26:29.505384Z",
+  "timestamp": "2026-12-23T19:26:34.919833Z",
   "workflow_status": {}
 }

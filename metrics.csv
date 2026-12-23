@@ -1,6 +1,6 @@
 metric,value
 schema_version,1.0
-timestamp,2026-12-23T19:26:29.505384Z
+timestamp,2026-12-23T19:26:34.919833Z
 commit_sha,7e80587cba825d901b637c23ac43149f71b80c4e
 commit_message,"Failed checks are not free names; registry search and resume see every candidate (#22)
 
@@ -77,4 +77,4 @@ metrics.coverage.branch_coverage,0.0
 metrics.coverage.statements_covered,0
 metrics.coverage.statements_total,0
 metrics.coverage.error,No coverage file found
-collection_duration_seconds,1.345738172531128
+collection_duration_seconds,1.3068981170654297
