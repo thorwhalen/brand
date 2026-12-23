@@ -1,5 +1,5 @@
 {
-  "collection_duration_seconds": 1.2485687732696533,
+  "collection_duration_seconds": 1.215789794921875,
   "commit_message": "Accents and plain spellings are found; a bad name stops no batch; resume is strict\n\n- The registry search folds accents, and asks again for the plain spellings when there\n  are too many names that start alike.\n- process_names goes on after a name that cannot be checked.\n- run_pipeline(resume_from=) reads the previous stage's own folder only.\n\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>",
   "commit_sha": "a5f8dfde27c085cc10a3e3e711938d8b7d260a3a",
   "metrics": {
@@ -41,6 +41,6 @@
   },
   "python_version": "3.10",
   "schema_version": "1.0",
-  "timestamp": "2026-12-23T18:54:46.727856Z",
+  "timestamp": "2026-12-23T18:54:48.937391Z",
   "workflow_status": {}
 }

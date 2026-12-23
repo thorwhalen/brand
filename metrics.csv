@@ -1,6 +1,6 @@
 metric,value
 schema_version,1.0
-timestamp,2026-12-23T18:54:46.727856Z
+timestamp,2026-12-23T18:54:48.937391Z
 commit_sha,a5f8dfde27c085cc10a3e3e711938d8b7d260a3a
 commit_message,"Accents and plain spellings are found; a bad name stops no batch; resume is strict
 
@@ -38,4 +38,4 @@ metrics.coverage.branch_coverage,0.0
 metrics.coverage.statements_covered,0
 metrics.coverage.statements_total,0
 metrics.coverage.error,No coverage file found
-collection_duration_seconds,1.2485687732696533
+collection_duration_seconds,1.215789794921875
