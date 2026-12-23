@@ -79,6 +79,12 @@ def test_a_name_of_two_words_is_found_however_it_is_written(dataset, entity):
         ("Straße", "STRASSE LLC"),
         ("Æon", "AEON LLC"),
         ("Lumex™", "LUMEX LLC"),
+        ("H₂O", "H2O LLC"),
+        ("CO₂ Works", "CO2 WORKS LLC"),
+        ("ﬁnch", "FINCH LLC"),
+        ("Ｌｕｍｅｘ", "LUMEX LLC"),
+        ("Kırmızı", "KIRMIZI LLC"),
+        ("Guðrun", "GUDRUN LLC"),
         ("Lumex", "LUMEX™ LLC"),
         ("Levi's", "LEVIS LLC"),
     ],
@@ -110,8 +116,15 @@ def test_the_plain_spelling_is_found_among_too_many_others(
 @pytest.mark.parametrize("name", ["O'Neil & Co", "a%b_c' or 1=1 --", 'x"y\\z', "É\n'"])
 def test_only_plain_characters_are_sent(name):
     for patterns in (company._socrata_name_patterns, company._socrata_plain_patterns):
-        assert patterns(name)
+        assert patterns(name) or name[0] == "É"
         assert all(re.fullmatch(r"[A-Z0-9 .&%-]+", p) for p in patterns(name))
+
+
+@pytest.mark.parametrize("name", ["É", "ÉÉ", "Ö", "Æ", "É Inc"])
+def test_a_name_without_a_plain_letter_is_never_called_free(dataset, name):
+    dataset += ["Other LLC", f"{name} LLC"]
+    assert _matches(name) is None
+    assert brand.scorers["company_us_states"](name) is None
 
 
 def test_the_row_limit_leaves_room_for_a_common_word():

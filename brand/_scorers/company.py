@@ -40,12 +40,14 @@ _CORP_SUFFIXES = re.compile(
 _PLAIN_LETTERS = str.maketrans(
     {"ø": "o", "ł": "l", "đ": "d", "ß": "ss", "æ": "ae", "œ": "oe"}
     | {"Ø": "O", "Ł": "L", "Đ": "D", "ẞ": "SS", "Æ": "AE", "Œ": "OE"}
+    | {"ı": "i", "ð": "d", "Ð": "D", "þ": "th", "Þ": "TH"}
+    | dict.fromkeys("™℠®©")  # NFKD would make letters of the first two
 )
 
 
 def _without_accents(s: str) -> str:
-    # not NFKD, which makes letters of signs such as "™"
-    decomposed = unicodedata.normalize("NFD", s).translate(_PLAIN_LETTERS)
+    s = unicodedata.normalize("NFC", s).translate(_PLAIN_LETTERS)
+    decomposed = unicodedata.normalize("NFKD", s).translate(_PLAIN_LETTERS)
     return "".join(ch for ch in decomposed if not unicodedata.combining(ch))
 
 
@@ -107,7 +109,8 @@ def _socrata_name_patterns(name: str) -> list[str]:
 
     Its words with anything between them, and with the suffix that is otherwise left
     out ("Co-op" starts with one). An accented letter may be anything, since a registry
-    may write it with or without. Each also after a "The".
+    may write it with or without. Each also after a "The". None when no letter is left
+    to look for ("É Inc"): these patterns would match too much, or nothing.
 
     >>> _socrata_name_patterns("Blue-Sky")
     ['BLUE%SKY%', 'THE BLUE%SKY%']
@@ -115,17 +118,16 @@ def _socrata_name_patterns(name: str) -> list[str]:
     ['ZO%OP%', 'THE ZO%OP%', 'ZO%CO%OP%', 'THE ZO%CO%OP%']
     """
     name = unicodedata.normalize("NFC", name).lower()
-    starts = [
-        re.sub(r"[^a-z0-9]+", "%", s.strip())
-        for s in (_CORP_SUFFIXES.sub(" ", name), name)
-    ]
-    patterns = [
+    core = _CORP_SUFFIXES.sub(" ", name)
+    if not re.search(r"[a-z0-9]", core):
+        return []
+    starts = [re.sub(r"[^a-z0-9]+", "%", s.strip()) for s in (core, name)]
+    return [
         f"{article}{start.rstrip('%')}%".upper()
         for start in dict.fromkeys(starts)
         if start.strip("%")
         for article in ("", "the ")
     ]
-    return patterns or _socrata_plain_patterns(name)
 
 
 def _socrata_plain_patterns(name: str) -> list[str]:
@@ -166,7 +168,9 @@ def us_state_registry_matches(name: str, *, registries=None) -> dict:
     """Per state: the exact-match entity names found, or None if there is no answer.
 
     No answer: the query failed, it found no match among more names than one query
-    returns, or nothing of *name* is left to look for ("The Company", "日本").
+    returns, or nothing of *name* is left to look for ("The Company", "日本"). For a
+    name without a plain letter ("É", "ÆØ") only its plain spelling is looked for, so
+    there is no answer when that is not found.
 
     A name of several words is found however the registry writes it; a name typed as
     one word ("bluesky") is not found when the registry splits it ("BLUE SKY LLC"), nor
@@ -176,11 +180,14 @@ def us_state_registry_matches(name: str, *, registries=None) -> dict:
     if not normalize_entity_name(name):
         return dict.fromkeys(registries)
     out = {}
+    is_searchable = bool(_socrata_name_patterns(name))
     for state, (url, field, _) in registries.items():
         try:
-            entity_names = _socrata_prefix_search(url, field, name)
+            entity_names, is_cut = [], True
+            if is_searchable:
+                entity_names = _socrata_prefix_search(url, field, name)
+                is_cut = len(entity_names) >= _SOCRATA_ROW_LIMIT
             matches = _exact_matches(name, entity_names)
-            is_cut = len(entity_names) >= _SOCRATA_ROW_LIMIT
             if is_cut and not matches:
                 plain = _socrata_prefix_search(
                     url, field, name, patterns=_socrata_plain_patterns
