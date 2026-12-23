@@ -18,7 +18,7 @@ allowing inspection, resumption, and branching.
 | [`rescore_unknown`](#brand.pipeline.rescore_unknown)(project_name, scorer, \*[, ...]) | Re-run *scorer* on the candidates whose persisted score is `None`. |
 | [`run_pipeline`](#brand.pipeline.run_pipeline)(stages, \*[, names, context, ...])  | Execute a brand evaluation pipeline.                               |
 
-### brand.pipeline.evaluate_name(name, , template=None, scorers=None)
+### brand.pipeline.evaluate_name(name, `*`, template=None, scorers=None)
 
 Evaluate a single name with a quick scorecard.
 
@@ -67,7 +67,7 @@ True
 * **Return type:**
   [`list`](https://docs.python.org/3/builtins/stdtypes.html#list)
 
-### brand.pipeline.rescore_unknown(project_name, scorer, , stage_index=None, pipeline_dir=None, scorer_params=None)
+### brand.pipeline.rescore_unknown(project_name, scorer, `*`, stage_index=None, pipeline_dir=None, scorer_params=None)
 
 Re-run *scorer* on the candidates whose persisted score is `None`.
 
@@ -79,7 +79,7 @@ candidates) in place and returns the number of cells that are now known.
 * **Return type:**
   [`int`](https://docs.python.org/3/builtins/functions.html#int)
 
-### brand.pipeline.run_pipeline(stages, , names=None, context=None, project_name=None, resume_from=None, pipeline_dir=None, on_stage_complete=None)
+### brand.pipeline.run_pipeline(stages, `*`, names=None, context=None, project_name=None, resume_from=None, pipeline_dir=None, on_stage_complete=None)
 
 Execute a brand evaluation pipeline.
 

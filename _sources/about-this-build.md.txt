@@ -5,7 +5,7 @@ orphan: true
 
 # About this build
 
-This documentation was built on **2026-11-10 19:21 UTC** from commit <a href="https://github.com/thorwhalen/brand/commit/de95ee2e069acfb3059d0a611c8a9795af3b4d5f"><code>de95ee2</code></a> on branch <code>master</code>, for **brand 0.1.18** (from <code>pyproject.toml</code>).
+This documentation was built on **2026-12-23 19:27 UTC** from commit <a href="https://github.com/thorwhalen/brand/commit/9b1223e1ce37fa9cc35cb38c5cd7755b0f7ca5af"><code>9b1223e</code></a> on branch <code>master</code>, for **brand 0.1.19** (from <code>pyproject.toml</code>).
 
 :::{note}
 Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
@@ -15,9 +15,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 | | |
 |---|---|
-| Commit | <a href="https://github.com/thorwhalen/brand/commit/de95ee2e069acfb3059d0a611c8a9795af3b4d5f"><code>de95ee2e069acfb3059d0a611c8a9795af3b4d5f</code></a> |
+| Commit | <a href="https://github.com/thorwhalen/brand/commit/9b1223e1ce37fa9cc35cb38c5cd7755b0f7ca5af"><code>9b1223e1ce37fa9cc35cb38c5cd7755b0f7ca5af</code></a> |
 | Branch | <code>master</code> |
-| Tags at this commit | <code>0.1.18</code> |
+| Tags at this commit | <code>0.1.19</code> |
 | Working tree | clean |
 | Remote | <code>https://github.com/thorwhalen/brand</code> |
 
@@ -26,15 +26,15 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 | | |
 |---|---|
 | Repository | <code>thorwhalen/brand</code> |
-| Run | <a href="https://github.com/thorwhalen/brand/actions/runs/42884045526">42884045526</a> |
+| Run | <a href="https://github.com/thorwhalen/brand/actions/runs/51418463617">51418463617</a> |
 | Ref | <code>refs/heads/master</code> |
-| Event commit | <code>d3d0f1d0f129710eab503904c1f9c8d6cc883be0</code> (in the history of the built commit) |
+| Event commit | <code>7e80587cba825d901b637c23ac43149f71b80c4e</code> (in the history of the built commit) |
 
 ## Tools
 
 | | |
 |---|---|
-| epythet | 0.2.22 |
+| epythet | 0.2.32 |
 | Sphinx | 9.1.1 |
 | docutils | 0.22.4 |
 | Python | 3.12.16 |
@@ -53,14 +53,14 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 ## Package on PyPI
 
-Latest release: <a href="https://pypi.org/project/brand/0.1.18/">0.1.18</a>, the same as the documented version.
+Latest release: <a href="https://pypi.org/project/brand/0.1.19/">0.1.19</a>, the same as the documented version.
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/thorwhalen/brand && cd brand
-git checkout de95ee2e069acfb3059d0a611c8a9795af3b4d5f
-pip install "epythet==0.2.22"
+git checkout 9b1223e1ce37fa9cc35cb38c5cd7755b0f7ca5af
+pip install "epythet==0.2.32"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```
 

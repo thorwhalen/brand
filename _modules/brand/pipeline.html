@@ -411,271 +411,291 @@ data-aria-dark="Switch to auto color mode">
 </span><span data-line="285">    <span class="k">return</span> <span class="n">ops</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">op</span><span class="p">,</span> <span class="n">ops</span><span class="p">[</span><span class="s2">"&gt;="</span><span class="p">])(</span><span class="n">actual</span><span class="p">,</span> <span class="n">value</span><span class="p">)</span>
 </span><span data-line="286">
 </span><span data-line="287">
-</span><span data-line="288"><span class="c1"># ---------------------------------------------------------------------------</span>
-</span><span data-line="289"><span class="c1"># Main pipeline runner</span>
-</span><span data-line="290"><span class="c1"># ---------------------------------------------------------------------------</span>
-</span><span data-line="291">
-</span><span data-line="292">
+</span><span data-line="288"><span class="k">def</span><span class="w"> </span><span class="nf">_saved_candidates</span><span class="p">(</span><span class="n">results</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="nb">dict</span><span class="p">]:</span>
+</span><span data-line="289"><span class="w">    </span><span class="sd">"""The candidates in the saved ``results.json`` of a stage of any type.</span>
+</span><span data-line="290">
+</span><span data-line="291"><span class="sd">    &gt;&gt;&gt; _saved_candidates([{"name": "lumex", "scores": {}}])  # Score</span>
+</span><span data-line="292"><span class="sd">    [{'name': 'lumex', 'scores': {}}]</span>
+</span><span data-line="293"><span class="sd">    &gt;&gt;&gt; _saved_candidates({"names": ["lumex"], "count": 1})  # Generate</span>
+</span><span data-line="294"><span class="sd">    [{'name': 'lumex', 'scores': {}}]</span>
+</span><span data-line="295"><span class="sd">    &gt;&gt;&gt; _saved_candidates({"before": 9, "after": 0, "candidates": []})  # Filter</span>
+</span><span data-line="296"><span class="sd">    []</span>
+</span><span data-line="297"><span class="sd">    """</span>
+</span><span data-line="298">    <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">results</span><span class="p">,</span> <span class="nb">list</span><span class="p">):</span>
+</span><span data-line="299">        <span class="k">return</span> <span class="n">results</span>
+</span><span data-line="300">    <span class="k">if</span> <span class="s2">"candidates"</span> <span class="ow">in</span> <span class="n">results</span><span class="p">:</span>
+</span><span data-line="301">        <span class="k">return</span> <span class="n">results</span><span class="p">[</span><span class="s2">"candidates"</span><span class="p">]</span>
+</span><span data-line="302">    <span class="k">return</span> <span class="p">[{</span><span class="s2">"name"</span><span class="p">:</span> <span class="n">name</span><span class="p">,</span> <span class="s2">"scores"</span><span class="p">:</span> <span class="p">{}}</span> <span class="k">for</span> <span class="n">name</span> <span class="ow">in</span> <span class="n">results</span><span class="p">[</span><span class="s2">"names"</span><span class="p">]]</span>
+</span><span data-line="303">
+</span><span data-line="304">
+</span><span data-line="305"><span class="c1"># ---------------------------------------------------------------------------</span>
+</span><span data-line="306"><span class="c1"># Main pipeline runner</span>
+</span><span data-line="307"><span class="c1"># ---------------------------------------------------------------------------</span>
+</span><span data-line="308">
+</span><span data-line="309">
 <div class="viewcode-block" id="run_pipeline">
 <a class="viewcode-back" href="../../_autosummary/brand.pipeline.html#brand.pipeline.run_pipeline">[docs]</a>
-</span><span data-line="293"><span class="k">def</span><span class="w"> </span><span class="nf">run_pipeline</span><span class="p">(</span>
-</span><span data-line="294">    <span class="n">stages</span><span class="p">,</span>
-</span><span data-line="295">    <span class="o">*</span><span class="p">,</span>
-</span><span data-line="296">    <span class="n">names</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-</span><span data-line="297">    <span class="n">context</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-</span><span data-line="298">    <span class="n">project_name</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-</span><span data-line="299">    <span class="n">resume_from</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-</span><span data-line="300">    <span class="n">pipeline_dir</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-</span><span data-line="301">    <span class="n">on_stage_complete</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
-</span><span data-line="302"><span class="p">):</span>
-</span><span data-line="303"><span class="w">    </span><span class="sd">"""Execute a brand evaluation pipeline.</span>
-</span><span data-line="304">
-</span><span data-line="305"><span class="sd">    Parameters</span>
-</span><span data-line="306"><span class="sd">    ----------</span>
-</span><span data-line="307"><span class="sd">    stages : list | str</span>
-</span><span data-line="308"><span class="sd">        A list of stage objects (Generate, Score, Filter), or a template name</span>
-</span><span data-line="309"><span class="sd">        string to load from the templates registry.</span>
-</span><span data-line="310"><span class="sd">    names : list[str] | None</span>
-</span><span data-line="311"><span class="sd">        Pre-existing candidate names. If provided, skips the Generate stage.</span>
-</span><span data-line="312"><span class="sd">    context : str | None</span>
-</span><span data-line="313"><span class="sd">        Context string for AI generators and expert synthesis.</span>
-</span><span data-line="314"><span class="sd">    project_name : str | None</span>
-</span><span data-line="315"><span class="sd">        Name for the project folder. Auto-generated if not provided.</span>
-</span><span data-line="316"><span class="sd">    resume_from : int | None</span>
-</span><span data-line="317"><span class="sd">        Stage index to resume from. Loads prior artifacts from disk.</span>
-</span><span data-line="318"><span class="sd">    pipeline_dir : str | None</span>
-</span><span data-line="319"><span class="sd">        Override the default pipeline storage directory.</span>
-</span><span data-line="320"><span class="sd">    on_stage_complete : callable | None</span>
-</span><span data-line="321"><span class="sd">        Callback ``(stage_index, stage_type, n_candidates)`` after each stage.</span>
-</span><span data-line="322">
-</span><span data-line="323"><span class="sd">    Returns</span>
-</span><span data-line="324"><span class="sd">    -------</span>
-</span><span data-line="325"><span class="sd">    dict</span>
-</span><span data-line="326"><span class="sd">        ``{'candidates': [...], 'project_dir': str, 'stages_completed': int}``</span>
-</span><span data-line="327">
-</span><span data-line="328"><span class="sd">    Examples</span>
-</span><span data-line="329"><span class="sd">    --------</span>
-</span><span data-line="330"><span class="sd">    &gt;&gt;&gt; from brand.stages import Generate, Score, Filter</span>
-</span><span data-line="331"><span class="sd">    &gt;&gt;&gt; results = run_pipeline([</span>
-</span><span data-line="332"><span class="sd">    ...     Generate('from_list', params={'names': ['alpha', 'beta', 'gamma']}),</span>
-</span><span data-line="333"><span class="sd">    ...     Score(['syllables', 'name_length']),</span>
-</span><span data-line="334"><span class="sd">    ... ])</span>
-</span><span data-line="335"><span class="sd">    &gt;&gt;&gt; len(results['candidates'])</span>
-</span><span data-line="336"><span class="sd">    3</span>
-</span><span data-line="337"><span class="sd">    """</span>
-</span><span data-line="338">    <span class="c1"># Handle template name</span>
-</span><span data-line="339">    <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">stages</span><span class="p">,</span> <span class="nb">str</span><span class="p">):</span>
-</span><span data-line="340">        <span class="n">stages</span> <span class="o">=</span> <span class="n">load_template</span><span class="p">(</span><span class="n">stages</span><span class="p">)</span>
-</span><span data-line="341">
-</span><span data-line="342">    <span class="c1"># Set up project directory</span>
-</span><span data-line="343">    <span class="n">proj_dir</span> <span class="o">=</span> <span class="n">_project_dir</span><span class="p">(</span><span class="n">project_name</span><span class="p">,</span> <span class="n">pipeline_dir</span><span class="o">=</span><span class="n">pipeline_dir</span><span class="p">)</span>
+</span><span data-line="310"><span class="k">def</span><span class="w"> </span><span class="nf">run_pipeline</span><span class="p">(</span>
+</span><span data-line="311">    <span class="n">stages</span><span class="p">,</span>
+</span><span data-line="312">    <span class="o">*</span><span class="p">,</span>
+</span><span data-line="313">    <span class="n">names</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+</span><span data-line="314">    <span class="n">context</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+</span><span data-line="315">    <span class="n">project_name</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+</span><span data-line="316">    <span class="n">resume_from</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+</span><span data-line="317">    <span class="n">pipeline_dir</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+</span><span data-line="318">    <span class="n">on_stage_complete</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
+</span><span data-line="319"><span class="p">):</span>
+</span><span data-line="320"><span class="w">    </span><span class="sd">"""Execute a brand evaluation pipeline.</span>
+</span><span data-line="321">
+</span><span data-line="322"><span class="sd">    Parameters</span>
+</span><span data-line="323"><span class="sd">    ----------</span>
+</span><span data-line="324"><span class="sd">    stages : list | str</span>
+</span><span data-line="325"><span class="sd">        A list of stage objects (Generate, Score, Filter), or a template name</span>
+</span><span data-line="326"><span class="sd">        string to load from the templates registry.</span>
+</span><span data-line="327"><span class="sd">    names : list[str] | None</span>
+</span><span data-line="328"><span class="sd">        Pre-existing candidate names. If provided, skips the Generate stage.</span>
+</span><span data-line="329"><span class="sd">    context : str | None</span>
+</span><span data-line="330"><span class="sd">        Context string for AI generators and expert synthesis.</span>
+</span><span data-line="331"><span class="sd">    project_name : str | None</span>
+</span><span data-line="332"><span class="sd">        Name for the project folder. Auto-generated if not provided.</span>
+</span><span data-line="333"><span class="sd">    resume_from : int | None</span>
+</span><span data-line="334"><span class="sd">        Stage index to resume from. Loads prior artifacts from disk.</span>
+</span><span data-line="335"><span class="sd">    pipeline_dir : str | None</span>
+</span><span data-line="336"><span class="sd">        Override the default pipeline storage directory.</span>
+</span><span data-line="337"><span class="sd">    on_stage_complete : callable | None</span>
+</span><span data-line="338"><span class="sd">        Callback ``(stage_index, stage_type, n_candidates)`` after each stage.</span>
+</span><span data-line="339">
+</span><span data-line="340"><span class="sd">    Returns</span>
+</span><span data-line="341"><span class="sd">    -------</span>
+</span><span data-line="342"><span class="sd">    dict</span>
+</span><span data-line="343"><span class="sd">        ``{'candidates': [...], 'project_dir': str, 'stages_completed': int}``</span>
 </span><span data-line="344">
-</span><span data-line="345">    <span class="c1"># Save pipeline definition</span>
-</span><span data-line="346">    <span class="n">_write_json</span><span class="p">(</span>
-</span><span data-line="347">        <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">proj_dir</span><span class="p">,</span> <span class="s2">"pipeline.json"</span><span class="p">),</span>
-</span><span data-line="348">        <span class="p">{</span><span class="s2">"stages"</span><span class="p">:</span> <span class="n">stages_to_dicts</span><span class="p">(</span><span class="n">stages</span><span class="p">),</span> <span class="s2">"context"</span><span class="p">:</span> <span class="n">context</span><span class="p">},</span>
-</span><span data-line="349">    <span class="p">)</span>
-</span><span data-line="350">
-</span><span data-line="351">    <span class="c1"># Initialize candidates</span>
-</span><span data-line="352">    <span class="n">candidates</span> <span class="o">=</span> <span class="kc">None</span>
-</span><span data-line="353">
-</span><span data-line="354">    <span class="k">if</span> <span class="n">resume_from</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">resume_from</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">:</span>
-</span><span data-line="355">        <span class="c1"># Load candidates from previous stage</span>
-</span><span data-line="356">        <span class="n">prev_stage_idx</span> <span class="o">=</span> <span class="n">resume_from</span> <span class="o">-</span> <span class="mi">1</span>
-</span><span data-line="357">        <span class="n">prev_dirs</span> <span class="o">=</span> <span class="nb">sorted</span><span class="p">(</span>
-</span><span data-line="358">            <span class="n">d</span>
-</span><span data-line="359">            <span class="k">for</span> <span class="n">d</span> <span class="ow">in</span> <span class="n">os</span><span class="o">.</span><span class="n">listdir</span><span class="p">(</span><span class="n">proj_dir</span><span class="p">)</span>
-</span><span data-line="360">            <span class="k">if</span> <span class="n">d</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="sa">f</span><span class="s2">"stage_</span><span class="si">{</span><span class="n">prev_stage_idx</span><span class="si">:</span><span class="s2">02d</span><span class="si">}</span><span class="s2">_"</span><span class="p">)</span>
-</span><span data-line="361">        <span class="p">)</span>
-</span><span data-line="362">        <span class="k">if</span> <span class="n">prev_dirs</span><span class="p">:</span>
-</span><span data-line="363">            <span class="n">prev_path</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">proj_dir</span><span class="p">,</span> <span class="n">prev_dirs</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span> <span class="s2">"results.json"</span><span class="p">)</span>
-</span><span data-line="364">            <span class="k">if</span> <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">exists</span><span class="p">(</span><span class="n">prev_path</span><span class="p">):</span>
-</span><span data-line="365">                <span class="n">candidates</span> <span class="o">=</span> <span class="n">_read_json</span><span class="p">(</span><span class="n">prev_path</span><span class="p">)</span>
-</span><span data-line="366">        <span class="k">if</span> <span class="n">candidates</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
-</span><span data-line="367">            <span class="k">raise</span> <span class="ne">FileNotFoundError</span><span class="p">(</span>
-</span><span data-line="368">                <span class="sa">f</span><span class="s2">"Cannot resume from stage </span><span class="si">{</span><span class="n">resume_from</span><span class="si">}</span><span class="s2">: "</span>
-</span><span data-line="369">                <span class="sa">f</span><span class="s2">"no artifacts found for stage </span><span class="si">{</span><span class="n">prev_stage_idx</span><span class="si">}</span><span class="s2"> in </span><span class="si">{</span><span class="n">proj_dir</span><span class="si">}</span><span class="s2">"</span>
-</span><span data-line="370">            <span class="p">)</span>
-</span><span data-line="371">    <span class="k">elif</span> <span class="n">names</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
-</span><span data-line="372">        <span class="n">candidates</span> <span class="o">=</span> <span class="p">[{</span><span class="s2">"name"</span><span class="p">:</span> <span class="n">n</span><span class="p">,</span> <span class="s2">"scores"</span><span class="p">:</span> <span class="p">{}}</span> <span class="k">for</span> <span class="n">n</span> <span class="ow">in</span> <span class="n">names</span><span class="p">]</span>
-</span><span data-line="373">
-</span><span data-line="374">    <span class="c1"># Run stages</span>
-</span><span data-line="375">    <span class="n">start_idx</span> <span class="o">=</span> <span class="n">resume_from</span> <span class="ow">or</span> <span class="mi">0</span>
-</span><span data-line="376">
-</span><span data-line="377">    <span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="n">stage</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">stages</span><span class="p">[</span><span class="n">start_idx</span><span class="p">:],</span> <span class="n">start</span><span class="o">=</span><span class="n">start_idx</span><span class="p">):</span>
-</span><span data-line="378">        <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">stage</span><span class="p">,</span> <span class="n">Generate</span><span class="p">):</span>
-</span><span data-line="379">            <span class="k">if</span> <span class="n">candidates</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
-</span><span data-line="380">                <span class="c1"># Already have candidates, skip generate</span>
-</span><span data-line="381">                <span class="k">continue</span>
-</span><span data-line="382">            <span class="n">raw_names</span> <span class="o">=</span> <span class="n">_run_generate</span><span class="p">(</span><span class="n">stage</span><span class="p">,</span> <span class="n">context</span><span class="o">=</span><span class="n">context</span><span class="p">)</span>
-</span><span data-line="383">            <span class="n">candidates</span> <span class="o">=</span> <span class="p">[{</span><span class="s2">"name"</span><span class="p">:</span> <span class="n">n</span><span class="p">,</span> <span class="s2">"scores"</span><span class="p">:</span> <span class="p">{}}</span> <span class="k">for</span> <span class="n">n</span> <span class="ow">in</span> <span class="n">raw_names</span><span class="p">]</span>
-</span><span data-line="384">
-</span><span data-line="385">            <span class="n">sdir</span> <span class="o">=</span> <span class="n">_stage_dir</span><span class="p">(</span><span class="n">proj_dir</span><span class="p">,</span> <span class="n">i</span><span class="p">,</span> <span class="s2">"generate"</span><span class="p">)</span>
-</span><span data-line="386">            <span class="n">_write_json</span><span class="p">(</span>
-</span><span data-line="387">                <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">sdir</span><span class="p">,</span> <span class="s2">"results.json"</span><span class="p">),</span>
-</span><span data-line="388">                <span class="p">{</span><span class="s2">"names"</span><span class="p">:</span> <span class="n">raw_names</span><span class="p">,</span> <span class="s2">"count"</span><span class="p">:</span> <span class="nb">len</span><span class="p">(</span><span class="n">raw_names</span><span class="p">)},</span>
-</span><span data-line="389">            <span class="p">)</span>
-</span><span data-line="390">
-</span><span data-line="391">        <span class="k">elif</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">stage</span><span class="p">,</span> <span class="n">Score</span><span class="p">):</span>
-</span><span data-line="392">            <span class="k">if</span> <span class="n">candidates</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
-</span><span data-line="393">                <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
-</span><span data-line="394">                    <span class="sa">f</span><span class="s2">"Score stage at index </span><span class="si">{</span><span class="n">i</span><span class="si">}</span><span class="s2"> has no candidates. "</span>
-</span><span data-line="395">                    <span class="s2">"A Generate stage or 'names' parameter is required first."</span>
-</span><span data-line="396">                <span class="p">)</span>
-</span><span data-line="397">            <span class="n">candidates</span> <span class="o">=</span> <span class="n">_run_score</span><span class="p">(</span><span class="n">stage</span><span class="p">,</span> <span class="n">candidates</span><span class="p">)</span>
-</span><span data-line="398">
-</span><span data-line="399">            <span class="n">sdir</span> <span class="o">=</span> <span class="n">_stage_dir</span><span class="p">(</span><span class="n">proj_dir</span><span class="p">,</span> <span class="n">i</span><span class="p">,</span> <span class="s2">"score"</span><span class="p">)</span>
-</span><span data-line="400">            <span class="n">_write_json</span><span class="p">(</span><span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">sdir</span><span class="p">,</span> <span class="s2">"results.json"</span><span class="p">),</span> <span class="n">candidates</span><span class="p">)</span>
-</span><span data-line="401">
-</span><span data-line="402">        <span class="k">elif</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">stage</span><span class="p">,</span> <span class="n">Filter</span><span class="p">):</span>
-</span><span data-line="403">            <span class="k">if</span> <span class="n">candidates</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
-</span><span data-line="404">                <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Filter stage at index </span><span class="si">{</span><span class="n">i</span><span class="si">}</span><span class="s2"> has no candidates."</span><span class="p">)</span>
-</span><span data-line="405">            <span class="n">before_count</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="n">candidates</span><span class="p">)</span>
-</span><span data-line="406">            <span class="n">candidates</span> <span class="o">=</span> <span class="n">_run_filter</span><span class="p">(</span><span class="n">stage</span><span class="p">,</span> <span class="n">candidates</span><span class="p">)</span>
-</span><span data-line="407">            <span class="n">after_count</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="n">candidates</span><span class="p">)</span>
-</span><span data-line="408">
-</span><span data-line="409">            <span class="n">sdir</span> <span class="o">=</span> <span class="n">_stage_dir</span><span class="p">(</span><span class="n">proj_dir</span><span class="p">,</span> <span class="n">i</span><span class="p">,</span> <span class="s2">"filter"</span><span class="p">)</span>
-</span><span data-line="410">            <span class="n">_write_json</span><span class="p">(</span>
-</span><span data-line="411">                <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">sdir</span><span class="p">,</span> <span class="s2">"results.json"</span><span class="p">),</span>
-</span><span data-line="412">                <span class="p">{</span>
-</span><span data-line="413">                    <span class="s2">"before"</span><span class="p">:</span> <span class="n">before_count</span><span class="p">,</span>
-</span><span data-line="414">                    <span class="s2">"after"</span><span class="p">:</span> <span class="n">after_count</span><span class="p">,</span>
-</span><span data-line="415">                    <span class="s2">"candidates"</span><span class="p">:</span> <span class="n">candidates</span><span class="p">,</span>
-</span><span data-line="416">                <span class="p">},</span>
-</span><span data-line="417">            <span class="p">)</span>
+</span><span data-line="345"><span class="sd">    Examples</span>
+</span><span data-line="346"><span class="sd">    --------</span>
+</span><span data-line="347"><span class="sd">    &gt;&gt;&gt; from brand.stages import Generate, Score, Filter</span>
+</span><span data-line="348"><span class="sd">    &gt;&gt;&gt; results = run_pipeline([</span>
+</span><span data-line="349"><span class="sd">    ...     Generate('from_list', params={'names': ['alpha', 'beta', 'gamma']}),</span>
+</span><span data-line="350"><span class="sd">    ...     Score(['syllables', 'name_length']),</span>
+</span><span data-line="351"><span class="sd">    ... ])</span>
+</span><span data-line="352"><span class="sd">    &gt;&gt;&gt; len(results['candidates'])</span>
+</span><span data-line="353"><span class="sd">    3</span>
+</span><span data-line="354"><span class="sd">    """</span>
+</span><span data-line="355">    <span class="c1"># Handle template name</span>
+</span><span data-line="356">    <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">stages</span><span class="p">,</span> <span class="nb">str</span><span class="p">):</span>
+</span><span data-line="357">        <span class="n">stages</span> <span class="o">=</span> <span class="n">load_template</span><span class="p">(</span><span class="n">stages</span><span class="p">)</span>
+</span><span data-line="358">
+</span><span data-line="359">    <span class="c1"># Set up project directory</span>
+</span><span data-line="360">    <span class="n">proj_dir</span> <span class="o">=</span> <span class="n">_project_dir</span><span class="p">(</span><span class="n">project_name</span><span class="p">,</span> <span class="n">pipeline_dir</span><span class="o">=</span><span class="n">pipeline_dir</span><span class="p">)</span>
+</span><span data-line="361">
+</span><span data-line="362">    <span class="c1"># Save pipeline definition</span>
+</span><span data-line="363">    <span class="n">_write_json</span><span class="p">(</span>
+</span><span data-line="364">        <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">proj_dir</span><span class="p">,</span> <span class="s2">"pipeline.json"</span><span class="p">),</span>
+</span><span data-line="365">        <span class="p">{</span><span class="s2">"stages"</span><span class="p">:</span> <span class="n">stages_to_dicts</span><span class="p">(</span><span class="n">stages</span><span class="p">),</span> <span class="s2">"context"</span><span class="p">:</span> <span class="n">context</span><span class="p">},</span>
+</span><span data-line="366">    <span class="p">)</span>
+</span><span data-line="367">
+</span><span data-line="368">    <span class="c1"># Initialize candidates</span>
+</span><span data-line="369">    <span class="n">candidates</span> <span class="o">=</span> <span class="kc">None</span>
+</span><span data-line="370">
+</span><span data-line="371">    <span class="k">if</span> <span class="n">resume_from</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">resume_from</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">:</span>
+</span><span data-line="372">        <span class="c1"># Load candidates from previous stage</span>
+</span><span data-line="373">        <span class="n">prev_stage_idx</span> <span class="o">=</span> <span class="n">resume_from</span> <span class="o">-</span> <span class="mi">1</span>
+</span><span data-line="374">        <span class="k">if</span> <span class="mi">0</span> <span class="o">&lt;=</span> <span class="n">prev_stage_idx</span> <span class="o">&lt;</span> <span class="nb">len</span><span class="p">(</span><span class="n">stages</span><span class="p">):</span>
+</span><span data-line="375">            <span class="n">stage_type</span> <span class="o">=</span> <span class="nb">next</span><span class="p">(</span>
+</span><span data-line="376">                <span class="n">t</span><span class="o">.</span><span class="vm">__name__</span><span class="o">.</span><span class="n">lower</span><span class="p">()</span>
+</span><span data-line="377">                <span class="k">for</span> <span class="n">t</span> <span class="ow">in</span> <span class="p">(</span><span class="n">Generate</span><span class="p">,</span> <span class="n">Score</span><span class="p">,</span> <span class="n">Filter</span><span class="p">)</span>
+</span><span data-line="378">                <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">stages</span><span class="p">[</span><span class="n">prev_stage_idx</span><span class="p">],</span> <span class="n">t</span><span class="p">)</span>
+</span><span data-line="379">            <span class="p">)</span>
+</span><span data-line="380">            <span class="n">prev_dir</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"stage_</span><span class="si">{</span><span class="n">prev_stage_idx</span><span class="si">:</span><span class="s2">02d</span><span class="si">}</span><span class="s2">_</span><span class="si">{</span><span class="n">stage_type</span><span class="si">}</span><span class="s2">"</span>
+</span><span data-line="381">            <span class="n">prev_path</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">proj_dir</span><span class="p">,</span> <span class="n">prev_dir</span><span class="p">,</span> <span class="s2">"results.json"</span><span class="p">)</span>
+</span><span data-line="382">            <span class="k">if</span> <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">exists</span><span class="p">(</span><span class="n">prev_path</span><span class="p">):</span>
+</span><span data-line="383">                <span class="n">candidates</span> <span class="o">=</span> <span class="n">_saved_candidates</span><span class="p">(</span><span class="n">_read_json</span><span class="p">(</span><span class="n">prev_path</span><span class="p">))</span>
+</span><span data-line="384">        <span class="k">if</span> <span class="n">candidates</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+</span><span data-line="385">            <span class="k">raise</span> <span class="ne">FileNotFoundError</span><span class="p">(</span>
+</span><span data-line="386">                <span class="sa">f</span><span class="s2">"Cannot resume from stage </span><span class="si">{</span><span class="n">resume_from</span><span class="si">}</span><span class="s2">: "</span>
+</span><span data-line="387">                <span class="sa">f</span><span class="s2">"no artifacts found for stage </span><span class="si">{</span><span class="n">prev_stage_idx</span><span class="si">}</span><span class="s2"> in </span><span class="si">{</span><span class="n">proj_dir</span><span class="si">}</span><span class="s2">"</span>
+</span><span data-line="388">            <span class="p">)</span>
+</span><span data-line="389">    <span class="k">elif</span> <span class="n">names</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+</span><span data-line="390">        <span class="n">candidates</span> <span class="o">=</span> <span class="p">[{</span><span class="s2">"name"</span><span class="p">:</span> <span class="n">n</span><span class="p">,</span> <span class="s2">"scores"</span><span class="p">:</span> <span class="p">{}}</span> <span class="k">for</span> <span class="n">n</span> <span class="ow">in</span> <span class="n">names</span><span class="p">]</span>
+</span><span data-line="391">
+</span><span data-line="392">    <span class="c1"># Run stages</span>
+</span><span data-line="393">    <span class="n">start_idx</span> <span class="o">=</span> <span class="n">resume_from</span> <span class="ow">or</span> <span class="mi">0</span>
+</span><span data-line="394">
+</span><span data-line="395">    <span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="n">stage</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">stages</span><span class="p">[</span><span class="n">start_idx</span><span class="p">:],</span> <span class="n">start</span><span class="o">=</span><span class="n">start_idx</span><span class="p">):</span>
+</span><span data-line="396">        <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">stage</span><span class="p">,</span> <span class="n">Generate</span><span class="p">):</span>
+</span><span data-line="397">            <span class="k">if</span> <span class="n">candidates</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+</span><span data-line="398">                <span class="c1"># Already have candidates, skip generate: save them to resume from</span>
+</span><span data-line="399">                <span class="n">sdir</span> <span class="o">=</span> <span class="n">_stage_dir</span><span class="p">(</span><span class="n">proj_dir</span><span class="p">,</span> <span class="n">i</span><span class="p">,</span> <span class="s2">"generate"</span><span class="p">)</span>
+</span><span data-line="400">                <span class="n">_write_json</span><span class="p">(</span><span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">sdir</span><span class="p">,</span> <span class="s2">"results.json"</span><span class="p">),</span> <span class="n">candidates</span><span class="p">)</span>
+</span><span data-line="401">                <span class="k">continue</span>
+</span><span data-line="402">            <span class="n">raw_names</span> <span class="o">=</span> <span class="n">_run_generate</span><span class="p">(</span><span class="n">stage</span><span class="p">,</span> <span class="n">context</span><span class="o">=</span><span class="n">context</span><span class="p">)</span>
+</span><span data-line="403">            <span class="n">candidates</span> <span class="o">=</span> <span class="p">[{</span><span class="s2">"name"</span><span class="p">:</span> <span class="n">n</span><span class="p">,</span> <span class="s2">"scores"</span><span class="p">:</span> <span class="p">{}}</span> <span class="k">for</span> <span class="n">n</span> <span class="ow">in</span> <span class="n">raw_names</span><span class="p">]</span>
+</span><span data-line="404">
+</span><span data-line="405">            <span class="n">sdir</span> <span class="o">=</span> <span class="n">_stage_dir</span><span class="p">(</span><span class="n">proj_dir</span><span class="p">,</span> <span class="n">i</span><span class="p">,</span> <span class="s2">"generate"</span><span class="p">)</span>
+</span><span data-line="406">            <span class="n">_write_json</span><span class="p">(</span>
+</span><span data-line="407">                <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">sdir</span><span class="p">,</span> <span class="s2">"results.json"</span><span class="p">),</span>
+</span><span data-line="408">                <span class="p">{</span><span class="s2">"names"</span><span class="p">:</span> <span class="n">raw_names</span><span class="p">,</span> <span class="s2">"count"</span><span class="p">:</span> <span class="nb">len</span><span class="p">(</span><span class="n">raw_names</span><span class="p">)},</span>
+</span><span data-line="409">            <span class="p">)</span>
+</span><span data-line="410">
+</span><span data-line="411">        <span class="k">elif</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">stage</span><span class="p">,</span> <span class="n">Score</span><span class="p">):</span>
+</span><span data-line="412">            <span class="k">if</span> <span class="n">candidates</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+</span><span data-line="413">                <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+</span><span data-line="414">                    <span class="sa">f</span><span class="s2">"Score stage at index </span><span class="si">{</span><span class="n">i</span><span class="si">}</span><span class="s2"> has no candidates. "</span>
+</span><span data-line="415">                    <span class="s2">"A Generate stage or 'names' parameter is required first."</span>
+</span><span data-line="416">                <span class="p">)</span>
+</span><span data-line="417">            <span class="n">candidates</span> <span class="o">=</span> <span class="n">_run_score</span><span class="p">(</span><span class="n">stage</span><span class="p">,</span> <span class="n">candidates</span><span class="p">)</span>
 </span><span data-line="418">
-</span><span data-line="419">        <span class="k">if</span> <span class="n">on_stage_complete</span><span class="p">:</span>
-</span><span data-line="420">            <span class="n">on_stage_complete</span><span class="p">(</span><span class="n">i</span><span class="p">,</span> <span class="nb">type</span><span class="p">(</span><span class="n">stage</span><span class="p">)</span><span class="o">.</span><span class="vm">__name__</span><span class="o">.</span><span class="n">lower</span><span class="p">(),</span> <span class="nb">len</span><span class="p">(</span><span class="n">candidates</span><span class="p">))</span>
+</span><span data-line="419">            <span class="n">sdir</span> <span class="o">=</span> <span class="n">_stage_dir</span><span class="p">(</span><span class="n">proj_dir</span><span class="p">,</span> <span class="n">i</span><span class="p">,</span> <span class="s2">"score"</span><span class="p">)</span>
+</span><span data-line="420">            <span class="n">_write_json</span><span class="p">(</span><span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">sdir</span><span class="p">,</span> <span class="s2">"results.json"</span><span class="p">),</span> <span class="n">candidates</span><span class="p">)</span>
 </span><span data-line="421">
-</span><span data-line="422">    <span class="c1"># Write final results</span>
-</span><span data-line="423">    <span class="n">final_dir</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">proj_dir</span><span class="p">,</span> <span class="s2">"final"</span><span class="p">)</span>
-</span><span data-line="424">    <span class="n">os</span><span class="o">.</span><span class="n">makedirs</span><span class="p">(</span><span class="n">final_dir</span><span class="p">,</span> <span class="n">exist_ok</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
-</span><span data-line="425">    <span class="n">_write_json</span><span class="p">(</span><span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">final_dir</span><span class="p">,</span> <span class="s2">"results.json"</span><span class="p">),</span> <span class="n">candidates</span><span class="p">)</span>
-</span><span data-line="426">
-</span><span data-line="427">    <span class="k">return</span> <span class="p">{</span>
-</span><span data-line="428">        <span class="s2">"candidates"</span><span class="p">:</span> <span class="n">candidates</span><span class="p">,</span>
-</span><span data-line="429">        <span class="s2">"project_dir"</span><span class="p">:</span> <span class="n">proj_dir</span><span class="p">,</span>
-</span><span data-line="430">        <span class="s2">"stages_completed"</span><span class="p">:</span> <span class="nb">len</span><span class="p">(</span><span class="n">stages</span><span class="p">),</span>
-</span><span data-line="431">    <span class="p">}</span></div>
-
-</span><span data-line="432">
-</span><span data-line="433">
-</span><span data-line="434"><span class="c1"># ---------------------------------------------------------------------------</span>
-</span><span data-line="435"><span class="c1"># Template loading</span>
-</span><span data-line="436"><span class="c1"># ---------------------------------------------------------------------------</span>
-</span><span data-line="437">
+</span><span data-line="422">        <span class="k">elif</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">stage</span><span class="p">,</span> <span class="n">Filter</span><span class="p">):</span>
+</span><span data-line="423">            <span class="k">if</span> <span class="n">candidates</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+</span><span data-line="424">                <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Filter stage at index </span><span class="si">{</span><span class="n">i</span><span class="si">}</span><span class="s2"> has no candidates."</span><span class="p">)</span>
+</span><span data-line="425">            <span class="n">before_count</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="n">candidates</span><span class="p">)</span>
+</span><span data-line="426">            <span class="n">candidates</span> <span class="o">=</span> <span class="n">_run_filter</span><span class="p">(</span><span class="n">stage</span><span class="p">,</span> <span class="n">candidates</span><span class="p">)</span>
+</span><span data-line="427">            <span class="n">after_count</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="n">candidates</span><span class="p">)</span>
+</span><span data-line="428">
+</span><span data-line="429">            <span class="n">sdir</span> <span class="o">=</span> <span class="n">_stage_dir</span><span class="p">(</span><span class="n">proj_dir</span><span class="p">,</span> <span class="n">i</span><span class="p">,</span> <span class="s2">"filter"</span><span class="p">)</span>
+</span><span data-line="430">            <span class="n">_write_json</span><span class="p">(</span>
+</span><span data-line="431">                <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">sdir</span><span class="p">,</span> <span class="s2">"results.json"</span><span class="p">),</span>
+</span><span data-line="432">                <span class="p">{</span>
+</span><span data-line="433">                    <span class="s2">"before"</span><span class="p">:</span> <span class="n">before_count</span><span class="p">,</span>
+</span><span data-line="434">                    <span class="s2">"after"</span><span class="p">:</span> <span class="n">after_count</span><span class="p">,</span>
+</span><span data-line="435">                    <span class="s2">"candidates"</span><span class="p">:</span> <span class="n">candidates</span><span class="p">,</span>
+</span><span data-line="436">                <span class="p">},</span>
+</span><span data-line="437">            <span class="p">)</span>
 </span><span data-line="438">
+</span><span data-line="439">        <span class="k">if</span> <span class="n">on_stage_complete</span><span class="p">:</span>
+</span><span data-line="440">            <span class="n">on_stage_complete</span><span class="p">(</span><span class="n">i</span><span class="p">,</span> <span class="nb">type</span><span class="p">(</span><span class="n">stage</span><span class="p">)</span><span class="o">.</span><span class="vm">__name__</span><span class="o">.</span><span class="n">lower</span><span class="p">(),</span> <span class="nb">len</span><span class="p">(</span><span class="n">candidates</span><span class="p">))</span>
+</span><span data-line="441">
+</span><span data-line="442">    <span class="c1"># Write final results</span>
+</span><span data-line="443">    <span class="n">final_dir</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">proj_dir</span><span class="p">,</span> <span class="s2">"final"</span><span class="p">)</span>
+</span><span data-line="444">    <span class="n">os</span><span class="o">.</span><span class="n">makedirs</span><span class="p">(</span><span class="n">final_dir</span><span class="p">,</span> <span class="n">exist_ok</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+</span><span data-line="445">    <span class="n">_write_json</span><span class="p">(</span><span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">final_dir</span><span class="p">,</span> <span class="s2">"results.json"</span><span class="p">),</span> <span class="n">candidates</span><span class="p">)</span>
+</span><span data-line="446">
+</span><span data-line="447">    <span class="k">return</span> <span class="p">{</span>
+</span><span data-line="448">        <span class="s2">"candidates"</span><span class="p">:</span> <span class="n">candidates</span><span class="p">,</span>
+</span><span data-line="449">        <span class="s2">"project_dir"</span><span class="p">:</span> <span class="n">proj_dir</span><span class="p">,</span>
+</span><span data-line="450">        <span class="s2">"stages_completed"</span><span class="p">:</span> <span class="nb">len</span><span class="p">(</span><span class="n">stages</span><span class="p">),</span>
+</span><span data-line="451">    <span class="p">}</span></div>
+
+</span><span data-line="452">
+</span><span data-line="453">
+</span><span data-line="454"><span class="c1"># ---------------------------------------------------------------------------</span>
+</span><span data-line="455"><span class="c1"># Template loading</span>
+</span><span data-line="456"><span class="c1"># ---------------------------------------------------------------------------</span>
+</span><span data-line="457">
+</span><span data-line="458">
 <div class="viewcode-block" id="load_template">
 <a class="viewcode-back" href="../../_autosummary/brand.pipeline.html#brand.pipeline.load_template">[docs]</a>
-</span><span data-line="439"><span class="k">def</span><span class="w"> </span><span class="nf">load_template</span><span class="p">(</span><span class="n">name</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">:</span>
-</span><span data-line="440"><span class="w">    </span><span class="sd">"""Load a pipeline template by name.</span>
-</span><span data-line="441">
-</span><span data-line="442"><span class="sd">    Searches the built-in templates directory and returns a list of stage</span>
-</span><span data-line="443"><span class="sd">    objects.</span>
-</span><span data-line="444">
-</span><span data-line="445"><span class="sd">    &gt;&gt;&gt; stages = load_template('quick_screen')</span>
-</span><span data-line="446"><span class="sd">    &gt;&gt;&gt; len(stages) &gt; 0</span>
-</span><span data-line="447"><span class="sd">    True</span>
-</span><span data-line="448"><span class="sd">    """</span>
-</span><span data-line="449">    <span class="n">templates_dir</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">dirname</span><span class="p">(</span><span class="vm">__file__</span><span class="p">),</span> <span class="s2">"templates"</span><span class="p">)</span>
-</span><span data-line="450">
-</span><span data-line="451">    <span class="c1"># Try .json file</span>
-</span><span data-line="452">    <span class="n">json_path</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">templates_dir</span><span class="p">,</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s2">.json"</span><span class="p">)</span>
-</span><span data-line="453">    <span class="k">if</span> <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">exists</span><span class="p">(</span><span class="n">json_path</span><span class="p">):</span>
-</span><span data-line="454">        <span class="n">data</span> <span class="o">=</span> <span class="n">_read_json</span><span class="p">(</span><span class="n">json_path</span><span class="p">)</span>
-</span><span data-line="455">        <span class="n">stage_dicts</span> <span class="o">=</span> <span class="n">data</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"stages"</span><span class="p">,</span> <span class="n">data</span><span class="p">)</span> <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">data</span><span class="p">,</span> <span class="nb">dict</span><span class="p">)</span> <span class="k">else</span> <span class="n">data</span>
-</span><span data-line="456">        <span class="k">return</span> <span class="n">stages_from_dicts</span><span class="p">(</span><span class="n">stage_dicts</span><span class="p">)</span>
-</span><span data-line="457">
-</span><span data-line="458">    <span class="k">raise</span> <span class="ne">FileNotFoundError</span><span class="p">(</span>
-</span><span data-line="459">        <span class="sa">f</span><span class="s2">"No template named </span><span class="si">{</span><span class="n">name</span><span class="si">!r}</span><span class="s2">. Available templates: </span><span class="si">{</span><span class="n">list_templates</span><span class="p">()</span><span class="si">}</span><span class="s2">"</span>
-</span><span data-line="460">    <span class="p">)</span></div>
-
+</span><span data-line="459"><span class="k">def</span><span class="w"> </span><span class="nf">load_template</span><span class="p">(</span><span class="n">name</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">:</span>
+</span><span data-line="460"><span class="w">    </span><span class="sd">"""Load a pipeline template by name.</span>
 </span><span data-line="461">
-</span><span data-line="462">
-<div class="viewcode-block" id="list_templates">
-<a class="viewcode-back" href="../../_autosummary/brand.pipeline.html#brand.pipeline.list_templates">[docs]</a>
-</span><span data-line="463"><span class="k">def</span><span class="w"> </span><span class="nf">list_templates</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]:</span>
-</span><span data-line="464"><span class="w">    </span><span class="sd">"""List available pipeline template names.</span>
-</span><span data-line="465">
-</span><span data-line="466"><span class="sd">    &gt;&gt;&gt; 'quick_screen' in list_templates()</span>
+</span><span data-line="462"><span class="sd">    Searches the built-in templates directory and returns a list of stage</span>
+</span><span data-line="463"><span class="sd">    objects.</span>
+</span><span data-line="464">
+</span><span data-line="465"><span class="sd">    &gt;&gt;&gt; stages = load_template('quick_screen')</span>
+</span><span data-line="466"><span class="sd">    &gt;&gt;&gt; len(stages) &gt; 0</span>
 </span><span data-line="467"><span class="sd">    True</span>
 </span><span data-line="468"><span class="sd">    """</span>
 </span><span data-line="469">    <span class="n">templates_dir</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">dirname</span><span class="p">(</span><span class="vm">__file__</span><span class="p">),</span> <span class="s2">"templates"</span><span class="p">)</span>
-</span><span data-line="470">    <span class="k">if</span> <span class="ow">not</span> <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">isdir</span><span class="p">(</span><span class="n">templates_dir</span><span class="p">):</span>
-</span><span data-line="471">        <span class="k">return</span> <span class="p">[]</span>
-</span><span data-line="472">    <span class="k">return</span> <span class="nb">sorted</span><span class="p">(</span>
-</span><span data-line="473">        <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">splitext</span><span class="p">(</span><span class="n">f</span><span class="p">)[</span><span class="mi">0</span><span class="p">]</span>
-</span><span data-line="474">        <span class="k">for</span> <span class="n">f</span> <span class="ow">in</span> <span class="n">os</span><span class="o">.</span><span class="n">listdir</span><span class="p">(</span><span class="n">templates_dir</span><span class="p">)</span>
-</span><span data-line="475">        <span class="k">if</span> <span class="n">f</span><span class="o">.</span><span class="n">endswith</span><span class="p">(</span><span class="s2">".json"</span><span class="p">)</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">f</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="s2">"_"</span><span class="p">)</span>
-</span><span data-line="476">    <span class="p">)</span></div>
-
+</span><span data-line="470">
+</span><span data-line="471">    <span class="c1"># Try .json file</span>
+</span><span data-line="472">    <span class="n">json_path</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">templates_dir</span><span class="p">,</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s2">.json"</span><span class="p">)</span>
+</span><span data-line="473">    <span class="k">if</span> <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">exists</span><span class="p">(</span><span class="n">json_path</span><span class="p">):</span>
+</span><span data-line="474">        <span class="n">data</span> <span class="o">=</span> <span class="n">_read_json</span><span class="p">(</span><span class="n">json_path</span><span class="p">)</span>
+</span><span data-line="475">        <span class="n">stage_dicts</span> <span class="o">=</span> <span class="n">data</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"stages"</span><span class="p">,</span> <span class="n">data</span><span class="p">)</span> <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">data</span><span class="p">,</span> <span class="nb">dict</span><span class="p">)</span> <span class="k">else</span> <span class="n">data</span>
+</span><span data-line="476">        <span class="k">return</span> <span class="n">stages_from_dicts</span><span class="p">(</span><span class="n">stage_dicts</span><span class="p">)</span>
 </span><span data-line="477">
-</span><span data-line="478">
-</span><span data-line="479"><span class="c1"># ---------------------------------------------------------------------------</span>
-</span><span data-line="480"><span class="c1"># Convenience: evaluate a single name</span>
-</span><span data-line="481"><span class="c1"># ---------------------------------------------------------------------------</span>
+</span><span data-line="478">    <span class="k">raise</span> <span class="ne">FileNotFoundError</span><span class="p">(</span>
+</span><span data-line="479">        <span class="sa">f</span><span class="s2">"No template named </span><span class="si">{</span><span class="n">name</span><span class="si">!r}</span><span class="s2">. Available templates: </span><span class="si">{</span><span class="n">list_templates</span><span class="p">()</span><span class="si">}</span><span class="s2">"</span>
+</span><span data-line="480">    <span class="p">)</span></div>
+
+</span><span data-line="481">
 </span><span data-line="482">
-</span><span data-line="483">
+<div class="viewcode-block" id="list_templates">
+<a class="viewcode-back" href="../../_autosummary/brand.pipeline.html#brand.pipeline.list_templates">[docs]</a>
+</span><span data-line="483"><span class="k">def</span><span class="w"> </span><span class="nf">list_templates</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]:</span>
+</span><span data-line="484"><span class="w">    </span><span class="sd">"""List available pipeline template names.</span>
+</span><span data-line="485">
+</span><span data-line="486"><span class="sd">    &gt;&gt;&gt; 'quick_screen' in list_templates()</span>
+</span><span data-line="487"><span class="sd">    True</span>
+</span><span data-line="488"><span class="sd">    """</span>
+</span><span data-line="489">    <span class="n">templates_dir</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">dirname</span><span class="p">(</span><span class="vm">__file__</span><span class="p">),</span> <span class="s2">"templates"</span><span class="p">)</span>
+</span><span data-line="490">    <span class="k">if</span> <span class="ow">not</span> <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">isdir</span><span class="p">(</span><span class="n">templates_dir</span><span class="p">):</span>
+</span><span data-line="491">        <span class="k">return</span> <span class="p">[]</span>
+</span><span data-line="492">    <span class="k">return</span> <span class="nb">sorted</span><span class="p">(</span>
+</span><span data-line="493">        <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">splitext</span><span class="p">(</span><span class="n">f</span><span class="p">)[</span><span class="mi">0</span><span class="p">]</span>
+</span><span data-line="494">        <span class="k">for</span> <span class="n">f</span> <span class="ow">in</span> <span class="n">os</span><span class="o">.</span><span class="n">listdir</span><span class="p">(</span><span class="n">templates_dir</span><span class="p">)</span>
+</span><span data-line="495">        <span class="k">if</span> <span class="n">f</span><span class="o">.</span><span class="n">endswith</span><span class="p">(</span><span class="s2">".json"</span><span class="p">)</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">f</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="s2">"_"</span><span class="p">)</span>
+</span><span data-line="496">    <span class="p">)</span></div>
+
+</span><span data-line="497">
+</span><span data-line="498">
+</span><span data-line="499"><span class="c1"># ---------------------------------------------------------------------------</span>
+</span><span data-line="500"><span class="c1"># Convenience: evaluate a single name</span>
+</span><span data-line="501"><span class="c1"># ---------------------------------------------------------------------------</span>
+</span><span data-line="502">
+</span><span data-line="503">
 <div class="viewcode-block" id="evaluate_name">
 <a class="viewcode-back" href="../../_autosummary/brand.pipeline.html#brand.pipeline.evaluate_name">[docs]</a>
-</span><span data-line="484"><span class="k">def</span><span class="w"> </span><span class="nf">evaluate_name</span><span class="p">(</span>
-</span><span data-line="485">    <span class="n">name</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
-</span><span data-line="486">    <span class="o">*</span><span class="p">,</span>
-</span><span data-line="487">    <span class="n">template</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-</span><span data-line="488">    <span class="n">scorers</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-</span><span data-line="489"><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
-</span><span data-line="490"><span class="w">    </span><span class="sd">"""Evaluate a single name with a quick scorecard.</span>
-</span><span data-line="491">
-</span><span data-line="492"><span class="sd">    Parameters</span>
-</span><span data-line="493"><span class="sd">    ----------</span>
-</span><span data-line="494"><span class="sd">    name : str</span>
-</span><span data-line="495"><span class="sd">        The candidate brand name.</span>
-</span><span data-line="496"><span class="sd">    template : str | None</span>
-</span><span data-line="497"><span class="sd">        Pipeline template to use. Defaults to ``'quick_screen'``.</span>
-</span><span data-line="498"><span class="sd">    scorers : list[str] | None</span>
-</span><span data-line="499"><span class="sd">        Explicit list of scorer names. Overrides template.</span>
-</span><span data-line="500">
-</span><span data-line="501"><span class="sd">    Returns</span>
-</span><span data-line="502"><span class="sd">    -------</span>
-</span><span data-line="503"><span class="sd">    dict</span>
-</span><span data-line="504"><span class="sd">        ``{'name': str, 'scores': {...}}``</span>
-</span><span data-line="505">
-</span><span data-line="506"><span class="sd">    Examples</span>
-</span><span data-line="507"><span class="sd">    --------</span>
-</span><span data-line="508"><span class="sd">    &gt;&gt;&gt; result = evaluate_name('figiri')</span>
-</span><span data-line="509"><span class="sd">    &gt;&gt;&gt; 'syllables' in result['scores']</span>
-</span><span data-line="510"><span class="sd">    True</span>
-</span><span data-line="511"><span class="sd">    """</span>
-</span><span data-line="512">    <span class="k">if</span> <span class="n">scorers</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
-</span><span data-line="513">        <span class="n">stages</span> <span class="o">=</span> <span class="p">[</span>
-</span><span data-line="514">            <span class="n">Generate</span><span class="p">(</span><span class="s2">"from_list"</span><span class="p">,</span> <span class="n">params</span><span class="o">=</span><span class="p">{</span><span class="s2">"names"</span><span class="p">:</span> <span class="p">[</span><span class="n">name</span><span class="p">]}),</span>
-</span><span data-line="515">            <span class="n">Score</span><span class="p">(</span><span class="n">scorers</span><span class="p">),</span>
-</span><span data-line="516">        <span class="p">]</span>
-</span><span data-line="517">    <span class="k">elif</span> <span class="n">template</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
-</span><span data-line="518">        <span class="n">stages</span> <span class="o">=</span> <span class="n">load_template</span><span class="p">(</span><span class="n">template</span><span class="p">)</span>
-</span><span data-line="519">    <span class="k">else</span><span class="p">:</span>
-</span><span data-line="520">        <span class="c1"># Default: quick local scoring</span>
-</span><span data-line="521">        <span class="n">stages</span> <span class="o">=</span> <span class="p">[</span>
-</span><span data-line="522">            <span class="n">Generate</span><span class="p">(</span><span class="s2">"from_list"</span><span class="p">,</span> <span class="n">params</span><span class="o">=</span><span class="p">{</span><span class="s2">"names"</span><span class="p">:</span> <span class="p">[</span><span class="n">name</span><span class="p">]}),</span>
-</span><span data-line="523">            <span class="n">Score</span><span class="p">(</span>
-</span><span data-line="524">                <span class="p">[</span>
-</span><span data-line="525">                    <span class="s2">"syllables"</span><span class="p">,</span>
-</span><span data-line="526">                    <span class="s2">"stress_pattern"</span><span class="p">,</span>
-</span><span data-line="527">                    <span class="s2">"spelling_transparency"</span><span class="p">,</span>
-</span><span data-line="528">                    <span class="s2">"sound_symbolism"</span><span class="p">,</span>
-</span><span data-line="529">                    <span class="s2">"novelty"</span><span class="p">,</span>
-</span><span data-line="530">                    <span class="s2">"substring_hazards"</span><span class="p">,</span>
-</span><span data-line="531">                    <span class="s2">"letter_balance"</span><span class="p">,</span>
-</span><span data-line="532">                    <span class="s2">"keyboard_distance"</span><span class="p">,</span>
-</span><span data-line="533">                    <span class="s2">"name_length"</span><span class="p">,</span>
-</span><span data-line="534">                <span class="p">]</span>
-</span><span data-line="535">            <span class="p">),</span>
+</span><span data-line="504"><span class="k">def</span><span class="w"> </span><span class="nf">evaluate_name</span><span class="p">(</span>
+</span><span data-line="505">    <span class="n">name</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
+</span><span data-line="506">    <span class="o">*</span><span class="p">,</span>
+</span><span data-line="507">    <span class="n">template</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+</span><span data-line="508">    <span class="n">scorers</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+</span><span data-line="509"><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
+</span><span data-line="510"><span class="w">    </span><span class="sd">"""Evaluate a single name with a quick scorecard.</span>
+</span><span data-line="511">
+</span><span data-line="512"><span class="sd">    Parameters</span>
+</span><span data-line="513"><span class="sd">    ----------</span>
+</span><span data-line="514"><span class="sd">    name : str</span>
+</span><span data-line="515"><span class="sd">        The candidate brand name.</span>
+</span><span data-line="516"><span class="sd">    template : str | None</span>
+</span><span data-line="517"><span class="sd">        Pipeline template to use. Defaults to ``'quick_screen'``.</span>
+</span><span data-line="518"><span class="sd">    scorers : list[str] | None</span>
+</span><span data-line="519"><span class="sd">        Explicit list of scorer names. Overrides template.</span>
+</span><span data-line="520">
+</span><span data-line="521"><span class="sd">    Returns</span>
+</span><span data-line="522"><span class="sd">    -------</span>
+</span><span data-line="523"><span class="sd">    dict</span>
+</span><span data-line="524"><span class="sd">        ``{'name': str, 'scores': {...}}``</span>
+</span><span data-line="525">
+</span><span data-line="526"><span class="sd">    Examples</span>
+</span><span data-line="527"><span class="sd">    --------</span>
+</span><span data-line="528"><span class="sd">    &gt;&gt;&gt; result = evaluate_name('figiri')</span>
+</span><span data-line="529"><span class="sd">    &gt;&gt;&gt; 'syllables' in result['scores']</span>
+</span><span data-line="530"><span class="sd">    True</span>
+</span><span data-line="531"><span class="sd">    """</span>
+</span><span data-line="532">    <span class="k">if</span> <span class="n">scorers</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+</span><span data-line="533">        <span class="n">stages</span> <span class="o">=</span> <span class="p">[</span>
+</span><span data-line="534">            <span class="n">Generate</span><span class="p">(</span><span class="s2">"from_list"</span><span class="p">,</span> <span class="n">params</span><span class="o">=</span><span class="p">{</span><span class="s2">"names"</span><span class="p">:</span> <span class="p">[</span><span class="n">name</span><span class="p">]}),</span>
+</span><span data-line="535">            <span class="n">Score</span><span class="p">(</span><span class="n">scorers</span><span class="p">),</span>
 </span><span data-line="536">        <span class="p">]</span>
-</span><span data-line="537">
-</span><span data-line="538">    <span class="n">result</span> <span class="o">=</span> <span class="n">run_pipeline</span><span class="p">(</span><span class="n">stages</span><span class="p">,</span> <span class="n">names</span><span class="o">=</span><span class="p">[</span><span class="n">name</span><span class="p">])</span>
-</span><span data-line="539">    <span class="k">if</span> <span class="n">result</span><span class="p">[</span><span class="s2">"candidates"</span><span class="p">]:</span>
-</span><span data-line="540">        <span class="k">return</span> <span class="n">result</span><span class="p">[</span><span class="s2">"candidates"</span><span class="p">][</span><span class="mi">0</span><span class="p">]</span>
-</span><span data-line="541">    <span class="k">return</span> <span class="p">{</span><span class="s2">"name"</span><span class="p">:</span> <span class="n">name</span><span class="p">,</span> <span class="s2">"scores"</span><span class="p">:</span> <span class="p">{}}</span></div>
+</span><span data-line="537">    <span class="k">elif</span> <span class="n">template</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+</span><span data-line="538">        <span class="n">stages</span> <span class="o">=</span> <span class="n">load_template</span><span class="p">(</span><span class="n">template</span><span class="p">)</span>
+</span><span data-line="539">    <span class="k">else</span><span class="p">:</span>
+</span><span data-line="540">        <span class="c1"># Default: quick local scoring</span>
+</span><span data-line="541">        <span class="n">stages</span> <span class="o">=</span> <span class="p">[</span>
+</span><span data-line="542">            <span class="n">Generate</span><span class="p">(</span><span class="s2">"from_list"</span><span class="p">,</span> <span class="n">params</span><span class="o">=</span><span class="p">{</span><span class="s2">"names"</span><span class="p">:</span> <span class="p">[</span><span class="n">name</span><span class="p">]}),</span>
+</span><span data-line="543">            <span class="n">Score</span><span class="p">(</span>
+</span><span data-line="544">                <span class="p">[</span>
+</span><span data-line="545">                    <span class="s2">"syllables"</span><span class="p">,</span>
+</span><span data-line="546">                    <span class="s2">"stress_pattern"</span><span class="p">,</span>
+</span><span data-line="547">                    <span class="s2">"spelling_transparency"</span><span class="p">,</span>
+</span><span data-line="548">                    <span class="s2">"sound_symbolism"</span><span class="p">,</span>
+</span><span data-line="549">                    <span class="s2">"novelty"</span><span class="p">,</span>
+</span><span data-line="550">                    <span class="s2">"substring_hazards"</span><span class="p">,</span>
+</span><span data-line="551">                    <span class="s2">"letter_balance"</span><span class="p">,</span>
+</span><span data-line="552">                    <span class="s2">"keyboard_distance"</span><span class="p">,</span>
+</span><span data-line="553">                    <span class="s2">"name_length"</span><span class="p">,</span>
+</span><span data-line="554">                <span class="p">]</span>
+</span><span data-line="555">            <span class="p">),</span>
+</span><span data-line="556">        <span class="p">]</span>
+</span><span data-line="557">
+</span><span data-line="558">    <span class="n">result</span> <span class="o">=</span> <span class="n">run_pipeline</span><span class="p">(</span><span class="n">stages</span><span class="p">,</span> <span class="n">names</span><span class="o">=</span><span class="p">[</span><span class="n">name</span><span class="p">])</span>
+</span><span data-line="559">    <span class="k">if</span> <span class="n">result</span><span class="p">[</span><span class="s2">"candidates"</span><span class="p">]:</span>
+</span><span data-line="560">        <span class="k">return</span> <span class="n">result</span><span class="p">[</span><span class="s2">"candidates"</span><span class="p">][</span><span class="mi">0</span><span class="p">]</span>
+</span><span data-line="561">    <span class="k">return</span> <span class="p">{</span><span class="s2">"name"</span><span class="p">:</span> <span class="n">name</span><span class="p">,</span> <span class="s2">"scores"</span><span class="p">:</span> <span class="p">{}}</span></div>
 
 </span></pre></div>
         </article><button class="back-to-top" type="button">
@@ -704,7 +724,7 @@ data-aria-dark="Switch to auto color mode">
     </div>
   </div>
 </footer>
-      <script src="../../_static/documentation_options.js?v=9969ed3f"></script>
+      <script src="../../_static/documentation_options.js?v=3d116926"></script>
       <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
       <script src="../../_static/clipboard.min.js?v=a7894cd8"></script>

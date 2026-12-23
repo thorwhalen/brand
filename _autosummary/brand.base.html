@@ -101,6 +101,7 @@ data-aria-dark="Switch to auto color mode">
 <li><a class="reference internal" href="#brand.base.domain_name_is_available"><code class="docutils literal notranslate"><span class="pre">domain_name_is_available()</span></code></a></li>
 <li><a class="reference internal" href="#brand.base.english_words_gen"><code class="docutils literal notranslate"><span class="pre">english_words_gen()</span></code></a></li>
 <li><a class="reference internal" href="#brand.base.name_is_available"><code class="docutils literal notranslate"><span class="pre">name_is_available()</span></code></a></li>
+<li><a class="reference internal" href="#brand.base.process_names"><code class="docutils literal notranslate"><span class="pre">process_names()</span></code></a></li>
 </ul>
 </div><div id="ethical-ad-placement" data-ea-publisher="readthedocs"></div></div>
   </aside>
@@ -165,7 +166,7 @@ data-aria-dark="Switch to auto color mode">
 <td><p></p></td>
 </tr>
 <tr class="row-odd"><td><p><a class="reference internal" href="#brand.base.batch_check_available" title="brand.base.batch_check_available"><code class="xref py py-obj docutils literal notranslate"><span class="pre">batch_check_available</span></code></a>(names, *[, tld, ...])</p></td>
-<td><p>Two-pass domain availability check: fast DNS then WHOIS verification.</p></td>
+<td><p>Two-pass domain availability check: fast DNS, then the registry (RDAP and WHOIS).</p></td>
 </tr>
 <tr class="row-even"><td><p><a class="reference internal" href="#brand.base.domain_exists" title="brand.base.domain_exists"><code class="xref py py-obj docutils literal notranslate"><span class="pre">domain_exists</span></code></a>(domain[, tld])</p></td>
 <td><p>Check if a domain exists (is registered or resolves).</p></td>
@@ -177,7 +178,7 @@ data-aria-dark="Switch to auto color mode">
 <td><p>Check if a domain is registered via WHOIS lookup.</p></td>
 </tr>
 <tr class="row-odd"><td><p><a class="reference internal" href="#brand.base.domain_name_is_available" title="brand.base.domain_name_is_available"><code class="xref py py-obj docutils literal notranslate"><span class="pre">domain_name_is_available</span></code></a>(name[, tld])</p></td>
-<td><p></p></td>
+<td><p>Whether a domain name is free.</p></td>
 </tr>
 <tr class="row-even"><td><p><a class="reference internal" href="#brand.base.english_words_gen" title="brand.base.english_words_gen"><code class="xref py py-obj docutils literal notranslate"><span class="pre">english_words_gen</span></code></a>([pattern])</p></td>
 <td><p>Get an iterable of English words.</p></td>
@@ -195,13 +196,13 @@ data-aria-dark="Switch to auto color mode">
 <td><p></p></td>
 </tr>
 <tr class="row-odd"><td><p><a class="reference internal" href="#brand.base.name_is_available" title="brand.base.name_is_available"><code class="xref py py-obj docutils literal notranslate"><span class="pre">name_is_available</span></code></a>(name[, tld])</p></td>
-<td><p></p></td>
+<td><p>Whether a domain name is free.</p></td>
 </tr>
 <tr class="row-even"><td><p><code class="xref py py-obj docutils literal notranslate"><span class="pre">not_available_names</span></code>([store, key])</p></td>
 <td><p></p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="xref py py-obj docutils literal notranslate"><span class="pre">process_names</span></code>(names[, store, domain_suffix, ...])</p></td>
-<td><p></p></td>
+<tr class="row-odd"><td><p><a class="reference internal" href="#brand.base.process_names" title="brand.base.process_names"><code class="xref py py-obj docutils literal notranslate"><span class="pre">process_names</span></code></a>(names[, store, domain_suffix, ...])</p></td>
+<td><p>Check names one by one and keep the answers in <em>store</em>, not to ask again.</p></td>
 </tr>
 <tr class="row-even"><td><p><code class="xref py py-obj docutils literal notranslate"><span class="pre">status_code_says_it_is_available</span></code>(response, *)</p></td>
 <td><p></p></td>
@@ -254,9 +255,9 @@ data-aria-dark="Switch to auto color mode">
 <dl class="py function">
 <dt class="sig sig-object py" id="brand.base.batch_check_available">
 <span class="sig-prename descclassname"><span class="pre">brand.base.</span></span><span class="sig-name descname"><span class="pre">batch_check_available</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">names</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">tld</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'.com'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">dns_workers</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">20</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">whois_workers</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">5</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">whois_batch_sleep</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">1</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">on_available</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">on_progress</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/brand/base.html#batch_check_available"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#brand.base.batch_check_available" title="Link to this definition">#</a></dt>
-<dd><p>Two-pass domain availability check: fast DNS then WHOIS verification.</p>
+<dd><p>Two-pass domain availability check: fast DNS, then the registry (RDAP and WHOIS).</p>
 <p>Pass 1 (fast, parallel): DNS lookup filters out domains that resolve.
-Pass 2 (slower, parallel): WHOIS verification on DNS-negative candidates.</p>
+Pass 2 (slower, parallel): the registry, on DNS-negative candidates.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
@@ -270,7 +271,8 @@ Pass 2 (slower, parallel): WHOIS verification on DNS-negative candidates.</p>
 </ul>
 </dd>
 <dt class="field-even">Returns<span class="colon">:</span></dt>
-<dd class="field-even"><p>dict with keys ‘available’, ‘not_available’, ‘dns_negative’ (pre-whois).</p>
+<dd class="field-even"><p>dict with keys ‘available’, ‘not_available’, ‘dns_negative’ (pre-whois).
+A name whose registry gave no answer is in ‘dns_negative’ only.</p>
 </dd>
 </dl>
 </dd></dl>
@@ -279,8 +281,8 @@ Pass 2 (slower, parallel): WHOIS verification on DNS-negative candidates.</p>
 <dt class="sig sig-object py" id="brand.base.domain_exists">
 <span class="sig-prename descclassname"><span class="pre">brand.base.</span></span><span class="sig-name descname"><span class="pre">domain_exists</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">domain</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">tld</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'.com'</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/brand/base.html#domain_exists"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#brand.base.domain_exists" title="Link to this definition">#</a></dt>
 <dd><p>Check if a domain exists (is registered or resolves).
-Uses fast DNS check first, then WHOIS if DNS fails to reduce false negatives.
-Returns False if the domain is likely available (unregistered).</p>
+Asks DNS first, then the registry (see <code class="docutils literal notranslate"><span class="pre">check_domain</span></code>).
+Returns False if the domain is available (unregistered).</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
@@ -289,10 +291,13 @@ Returns False if the domain is likely available (unregistered).</p>
 </ul>
 </dd>
 <dt class="field-even">Returns<span class="colon">:</span></dt>
-<dd class="field-even"><p>True if domain exists (registered or resolves), False if likely available.</p>
+<dd class="field-even"><p>True if domain exists (registered or resolves), False if available.</p>
 </dd>
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
 <dd class="field-odd"><p><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><em>bool</em></a></p>
+</dd>
+<dt class="field-even">Raises<span class="colon">:</span></dt>
+<dd class="field-even"><p><a class="reference external" href="https://docs.python.org/3/builtins/exceptions.html#ConnectionError" title="(in Python v3.15)"><strong>ConnectionError</strong></a> – if neither DNS nor the registry gave an answer.</p>
 </dd>
 </dl>
 <p class="rubric">Examples</p>
@@ -330,7 +335,8 @@ Returns False if the domain is likely available (unregistered).</p>
 <dd class="field-odd"><p><strong>domain</strong> – Domain name (e.g., ‘example.com’).</p>
 </dd>
 <dt class="field-even">Returns<span class="colon">:</span></dt>
-<dd class="field-even"><p>True if domain is registered, False if likely unregistered.</p>
+<dd class="field-even"><p>True if domain is registered, False if likely unregistered or if the
+lookup failed (<code class="docutils literal notranslate"><span class="pre">check_domain</span></code> tells these two apart).</p>
 </dd>
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
 <dd class="field-odd"><p><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)"><em>bool</em></a></p>
@@ -341,7 +347,8 @@ Returns False if the domain is likely available (unregistered).</p>
 <dl class="py function">
 <dt class="sig sig-object py" id="brand.base.domain_name_is_available">
 <span class="sig-prename descclassname"><span class="pre">brand.base.</span></span><span class="sig-name descname"><span class="pre">domain_name_is_available</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">name</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">tld</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'.com'</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/brand/base.html#domain_name_is_available"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#brand.base.domain_name_is_available" title="Link to this definition">#</a></dt>
-<dd><div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="gp">&gt;&gt;&gt; </span><span class="n">name_is_available</span><span class="p">(</span><span class="s1">'google.com'</span><span class="p">)</span>
+<dd><p>Whether a domain name is free. A check that got no answer is not: it is printed.</p>
+<div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="gp">&gt;&gt;&gt; </span><span class="n">name_is_available</span><span class="p">(</span><span class="s1">'google.com'</span><span class="p">)</span>
 </span><span data-line="2"><span class="go">False</span>
 </span><span data-line="3"><span class="gp">&gt;&gt;&gt; </span><span class="n">name_is_available</span><span class="p">(</span><span class="s1">'asdfaksdjhfsd2384udifyiwue.org'</span><span class="p">)</span>
 </span><span data-line="4"><span class="go">True</span>
@@ -375,12 +382,22 @@ You can do so simply by using the <code class="code docutils literal notranslate
 <dl class="py function">
 <dt class="sig sig-object py" id="brand.base.name_is_available">
 <span class="sig-prename descclassname"><span class="pre">brand.base.</span></span><span class="sig-name descname"><span class="pre">name_is_available</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">name</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">tld</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'.com'</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#brand.base.name_is_available" title="Link to this definition">#</a></dt>
-<dd><div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="gp">&gt;&gt;&gt; </span><span class="n">name_is_available</span><span class="p">(</span><span class="s1">'google.com'</span><span class="p">)</span>
+<dd><p>Whether a domain name is free. A check that got no answer is not: it is printed.</p>
+<div class="doctest highlight-default notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="gp">&gt;&gt;&gt; </span><span class="n">name_is_available</span><span class="p">(</span><span class="s1">'google.com'</span><span class="p">)</span>
 </span><span data-line="2"><span class="go">False</span>
 </span><span data-line="3"><span class="gp">&gt;&gt;&gt; </span><span class="n">name_is_available</span><span class="p">(</span><span class="s1">'asdfaksdjhfsd2384udifyiwue.org'</span><span class="p">)</span>
 </span><span data-line="4"><span class="go">True</span>
 </span></pre></div>
 </div>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="brand.base.process_names">
+<span class="sig-prename descclassname"><span class="pre">brand.base.</span></span><span class="sig-name descname"><span class="pre">process_names</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">names</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">store</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'/home/runner/.config/brand/domain_search'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">domain_suffix</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'.com'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">same_line_print</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">available_name_msg</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'---&gt;</span> <span class="pre">Found</span> <span class="pre">available</span> <span class="pre">name:</span> <span class="pre">'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">progress_prints</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/brand/base.html#process_names"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#brand.base.process_names" title="Link to this definition">#</a></dt>
+<dd><p>Check names one by one and keep the answers in <em>store</em>, not to ask again.</p>
+<p>A name whose check got no answer is not kept: the next run asks again.</p>
+<dl class="field-list simple">
+</dl>
 </dd></dl>
 
 </section>
@@ -425,7 +442,7 @@ You can do so simply by using the <code class="code docutils literal notranslate
     </div>
   </div>
 </footer>
-      <script src="../_static/documentation_options.js?v=9969ed3f"></script>
+      <script src="../_static/documentation_options.js?v=3d116926"></script>
       <script src="../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
       <script src="../_static/clipboard.min.js?v=a7894cd8"></script>

@@ -14,7 +14,7 @@ Bases: [`object`](https://docs.python.org/3/builtins/functions.html#object)
 
 Metadata for a registered component.
 
-### *class* brand.registry.Registry(name, , on_duplicate='warn')
+### *class* brand.registry.Registry(name, `*`, on_duplicate='warn')
 
 Bases: [`Mapping`](https://docs.python.org/3/library/collections.abc.html#collections.abc.Mapping)
 
@@ -53,7 +53,7 @@ one of
 * **Type:**
   What registering a different function under a taken name does
 
-#### register(name=None, , cost='cheap', requires_network=False, latency='fast', parallelizable=True, description='', requires_extras=(), rate_limit=None, max_workers=None)
+#### register(name=None, `*`, cost='cheap', requires_network=False, latency='fast', parallelizable=True, description='', requires_extras=(), rate_limit=None, max_workers=None)
 
 Register a function. Usable as decorator with or without arguments.
 

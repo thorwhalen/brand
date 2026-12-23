@@ -378,7 +378,7 @@ branch from any checkpoint, and inspect what happened at each step.</p>
 <section id="company-and-trademark-network-united-states">
 <h3>Company and trademark (network, United States)<a class="headerlink" href="#company-and-trademark-network-united-states" title="Link to this heading">#</a></h3>
 <ul class="simple">
-<li><p><code class="docutils literal notranslate"><span class="pre">company_us_states</span></code> — no entity with this exact name in the open-data business registries of NY, CO, OR and CT (these include Delaware and other out-of-state companies registered there); extend <code class="docutils literal notranslate"><span class="pre">STATE_REGISTRIES</span></code> to add states</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">company_us_states</span></code> — no entity with this exact name in the open-data business registries of NY, CO, OR and CT (these include Delaware and other out-of-state companies registered there); extend <code class="docutils literal notranslate"><span class="pre">STATE_REGISTRIES</span></code> to add states; <code class="docutils literal notranslate"><span class="pre">None</span></code> when a registry did not answer and the others have no such name; a name typed as one word (<code class="docutils literal notranslate"><span class="pre">bluesky</span></code>) is not found where the registry splits it (<code class="docutils literal notranslate"><span class="pre">BLUE</span> <span class="pre">SKY</span> <span class="pre">LLC</span></code>)</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">company_us_sec</span></code> — no SEC EDGAR filer with this name (includes Form D filings by funded startups)</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">company_name_us</span></code> — OpenCorporates, all US jurisdictions; needs <code class="docutils literal notranslate"><span class="pre">OPENCORPORATES_API_TOKEN</span></code>, else <code class="docutils literal notranslate"><span class="pre">None</span></code></p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">trademark_us</span></code> — no live exact USPTO word mark in Nice classes 9, 15, 41, 42 (pass <code class="docutils literal notranslate"><span class="pre">classes=</span></code> to change, <code class="docutils literal notranslate"><span class="pre">classes=None</span></code> for any); <code class="docutils literal notranslate"><span class="pre">uspto_trademarks(name)</span></code> returns the wider set of marks containing the name</p></li>
@@ -402,6 +402,7 @@ branch from any checkpoint, and inspect what happened at each step.</p>
 </span><span data-line="11"><span class="n">domain_name_is_available</span><span class="p">(</span><span class="s2">"google"</span><span class="p">)</span>  <span class="c1"># False</span>
 </span></pre></div>
 </div>
+<p>They ask the same places as the scorers (and WHOIS, to confirm that a domain is free). When a check gets no answer (offline, throttled), <code class="docutils literal notranslate"><span class="pre">domain_name_is_available</span></code> says so and returns <code class="docutils literal notranslate"><span class="pre">False</span></code>, the <code class="docutils literal notranslate"><span class="pre">is_available_as</span></code> platform checks raise, and <code class="docutils literal notranslate"><span class="pre">batch_check_available</span></code> leaves the name out of both <code class="docutils literal notranslate"><span class="pre">available</span></code> and <code class="docutils literal notranslate"><span class="pre">not_available</span></code> (it stays in <code class="docutils literal notranslate"><span class="pre">dns_negative</span></code>). <code class="docutils literal notranslate"><span class="pre">check_domain</span></code> returns <code class="docutils literal notranslate"><span class="pre">None</span></code> in its <code class="docutils literal notranslate"><span class="pre">available</span></code> field for the same case.</p>
 </section>
 <section id="ai-assisted-workflows">
 <h2>AI-Assisted Workflows<a class="headerlink" href="#ai-assisted-workflows" title="Link to this heading">#</a></h2>
@@ -527,7 +528,7 @@ either with <code class="docutils literal notranslate"><span class="pre">gh</spa
 </section>
 </section>
 
-<p class="epythet-provenance" style="font-size:.8em;opacity:.65;margin-top:2.5em;text-align:right">built 2026-11-10 19:21 UTC from <a href="https://github.com/thorwhalen/brand/commit/de95ee2e069acfb3059d0a611c8a9795af3b4d5f">de95ee2</a> (master) · brand 0.1.18 · <a href="about-this-build.html">about this build</a></p>
+<p class="epythet-provenance" style="font-size:.8em;opacity:.65;margin-top:2.5em;text-align:right">built 2026-12-23 19:27 UTC from <a href="https://github.com/thorwhalen/brand/commit/9b1223e1ce37fa9cc35cb38c5cd7755b0f7ca5af">9b1223e</a> (master) · brand 0.1.19 · <a href="about-this-build.html">about this build</a></p>
         </article><button class="back-to-top" type="button">
   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
     <path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8v12z"></path>
@@ -562,7 +563,7 @@ either with <code class="docutils literal notranslate"><span class="pre">gh</spa
     </div>
   </div>
 </footer>
-      <script src="_static/documentation_options.js?v=9969ed3f"></script>
+      <script src="_static/documentation_options.js?v=3d116926"></script>
       <script src="_static/doctools.js?v=fd6eb6e6"></script>
       <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
       <script src="_static/clipboard.min.js?v=a7894cd8"></script>
