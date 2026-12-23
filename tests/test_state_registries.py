@@ -35,6 +35,7 @@ def dataset(monkeypatch):
             return self._payload
 
     def get(url, params=None, **kwargs):
+        assert params["$limit"] == company._SOCRATA_ROW_LIMIT and kwargs["timeout"]
         patterns = re.findall(r"like '([^']*)'", params["$where"])
         assert patterns, params
         hits = [r for r in rows if any(_like(p, r.upper()) for p in patterns)]
@@ -61,6 +62,45 @@ def test_a_common_word_is_found_after_many_longer_names(dataset):
 def test_a_name_of_two_words_is_found_however_it_is_written(dataset, entity):
     dataset += ["Blue Mountain Sky Tours LLC", entity]
     assert _matches("Blue Sky") == [entity]
+
+
+@pytest.mark.parametrize(
+    "name, entity",
+    [
+        ("A.B.C.", "ABC INC"),
+        ("Co-op", "CO-OP LLC"),
+        ("PC Works", "PC WORKS LLC"),
+        ("Élan", "ÉLAN LLC"),
+        ("Levi's", "LEVIS LLC"),
+    ],
+)
+def test_a_name_with_marks_or_a_suffix_word_in_it_is_found(dataset, name, entity):
+    dataset += [entity]
+    assert _matches(name) == [entity]
+
+
+@pytest.mark.parametrize("name", ["", "The Company", "日本"])
+def test_a_name_with_nothing_to_look_for_is_unknown(dataset, name):
+    assert _matches(name) is None
+    assert brand.scorers["company_us_states"](name) is None
+
+
+def test_the_row_limit_leaves_room_for_a_common_word():
+    assert company._SOCRATA_ROW_LIMIT >= 50_000
+
+
+def test_one_registry_without_an_answer_makes_a_name_unknown(dataset, monkeypatch):
+    def search(url, *args, **kwargs):
+        if "down" in url:
+            raise requests.ConnectionError("no network")
+        return list(dataset)
+
+    down = ("https://down.example/x.json", _FIELD, "")
+    monkeypatch.setattr(company, "_socrata_prefix_search", search)
+    monkeypatch.setattr(company, "STATE_REGISTRIES", {**_REGISTRY, "NY": down})
+    assert brand.scorers["company_us_states"]("lumex") is None
+    dataset += ["Lumex LLC"]
+    assert brand.scorers["company_us_states"]("lumex") is False
 
 
 def test_a_suffix_or_an_article_in_the_name_does_not_count(dataset):

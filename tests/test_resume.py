@@ -23,3 +23,20 @@ def test_resuming_gives_what_the_whole_run_gave(resume_from):
     assert [c["name"] for c in whole] == ["alpha", "gamma"]
     resumed = run_pipeline(_stages(), project_name="demo", resume_from=resume_from)
     assert resumed["candidates"] == whole
+
+
+def test_resuming_after_given_names_keeps_them():
+    run_pipeline(_stages(), project_name="demo")  # generated names are there already
+    whole = run_pipeline(_stages(), names=["omega", "nu"], project_name="demo")
+    resumed = run_pipeline(_stages(), project_name="demo", resume_from=1)
+    assert resumed["candidates"] == whole["candidates"]
+    assert [c["name"] for c in resumed["candidates"]] == ["omega"]
+
+
+def test_resuming_reads_the_stage_of_the_pipeline_not_a_leftover():
+    names = Generate("from_list", params={"names": NAMES})
+    run_pipeline([names, Filter(top_n=1)], project_name="demo")  # stage 1: a filter
+    stages = [names, Score(["name_length"]), Score(["syllables"])]
+    whole = run_pipeline(stages, project_name="demo")["candidates"]
+    resumed = run_pipeline(stages, project_name="demo", resume_from=2)
+    assert len(whole) == 4 and resumed["candidates"] == whole

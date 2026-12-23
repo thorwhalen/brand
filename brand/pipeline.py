@@ -376,6 +376,9 @@ def run_pipeline(
             for d in os.listdir(proj_dir)
             if d.startswith(f"stage_{prev_stage_idx:02d}_")
         )
+        # an earlier run of other stages may have left its own folder for this index
+        expected = type(stages[prev_stage_idx]).__name__.lower()
+        prev_dirs.sort(key=lambda d: d != f"stage_{prev_stage_idx:02d}_{expected}")
         if prev_dirs:
             prev_path = os.path.join(proj_dir, prev_dirs[0], "results.json")
             if os.path.exists(prev_path):
@@ -394,7 +397,9 @@ def run_pipeline(
     for i, stage in enumerate(stages[start_idx:], start=start_idx):
         if isinstance(stage, Generate):
             if candidates is not None:
-                # Already have candidates, skip generate
+                # Already have candidates, skip generate: save them to resume from
+                sdir = _stage_dir(proj_dir, i, "generate")
+                _write_json(os.path.join(sdir, "results.json"), candidates)
                 continue
             raw_names = _run_generate(stage, context=context)
             candidates = [{"name": n, "scores": {}} for n in raw_names]

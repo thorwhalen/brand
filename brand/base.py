@@ -15,6 +15,7 @@ from dol import PickleFiles
 from brand._http import request_with_retry
 from brand._scorers.availability import (
     _PLATFORM_CHECKS,
+    _ask_registry,
     _dns_is_available,
     check_domain,
 )
@@ -155,7 +156,7 @@ def batch_check_available(
     """Two-pass domain availability check: fast DNS, then the registry (RDAP and WHOIS).
 
     Pass 1 (fast, parallel): DNS lookup filters out domains that resolve.
-    Pass 2 (slower, parallel): ``check_domain`` on DNS-negative candidates.
+    Pass 2 (slower, parallel): the registry, on DNS-negative candidates.
 
     Args:
         names: Iterable of domain names (without TLD).
@@ -205,7 +206,7 @@ def batch_check_available(
 
     def _whois_check(name):
         domain = name + tld if "." not in name else name
-        return name, check_domain(domain)["available"]
+        return name, _ask_registry(domain)[0]
 
     whois_total = len(dns_negative)
     batch_size = whois_workers * 2
@@ -276,6 +277,10 @@ def process_names(
     available_name_msg="---> Found available name: ",
     progress_prints=False,
 ):
+    """Check names one by one and keep the answers in *store*, not to ask again.
+
+    A name whose check got no answer is not kept: the next run asks again.
+    """
     skip_names = already_checked_names(store)
 
     for i, name in enumerate(filter(lambda x: x not in skip_names, names)):
@@ -283,7 +288,10 @@ def process_names(
             sleep(1)
         if progress_prints:
             print_progress(f"{i}: {name}", refresh=same_line_print)
-        if not name_is_available(name + domain_suffix):
+        available = check_domain(name + domain_suffix)["available"]
+        if available is None:
+            print(f"!!! No answer: {name}{domain_suffix}")
+        elif not available:
             add_to_set(store, "not_available.p", name)
         else:
             if available_name_msg:
@@ -595,12 +603,16 @@ class IterableNamespace(SimpleNamespace):
                 yield attr
 
 
+def _platform_url(platform: str, name: str) -> str:
+    template, _ = _PLATFORM_CHECKS[platform]
+    return template.format(name.lower())
+
+
 def _platform_availability_func(platform: str):
     """The check of a platform scorer, raising where the scorer answers None."""
-    template, _ = _PLATFORM_CHECKS[platform]
     return partial(
         url_says_it_is_available,
-        name_to_url=lambda name: template.format(name.lower()),
+        name_to_url=partial(_platform_url, platform),
         request_func=partial(request_with_retry, "GET", timeout=10),
     )
 
@@ -611,9 +623,7 @@ def url_template_base_availability(templates: dict):
     )
 
 
-pypi_package_is_available = template_based_availability_func(
-    "https://pypi.org/project/{}/"
-)
+pypi_package_is_available = _platform_availability_func("pypi")
 
 is_available_as = IterableNamespace(
     github_org=_platform_availability_func("github_org"),

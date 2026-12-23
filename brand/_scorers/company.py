@@ -86,36 +86,41 @@ STATE_REGISTRIES = {
 _SOCRATA_ROW_LIMIT = 50_000
 
 
-def _socrata_name_pattern(name: str) -> str:
-    """The ``like`` pattern of the names that start with the words of *name*.
+def _socrata_name_patterns(name: str) -> list[str]:
+    """``like`` patterns for the entity names that could be *name*, written in any way.
 
-    Anything may stand between the words, since registries write a name in many ways.
+    Its words with anything between them, the same as one word, and with the suffix
+    that is otherwise left out ("Co-op" starts with one); each after a "The" as well.
 
-    >>> _socrata_name_pattern("Blue-Sky, Inc.")
-    'BLUE%SKY%'
+    >>> _socrata_name_patterns("Blue-Sky")
+    ['BLUE%SKY%', 'THE BLUE%SKY%', 'BLUESKY%', 'THE BLUESKY%']
     """
-    words = re.findall(r"[a-z0-9]+", _CORP_SUFFIXES.sub(" ", name.lower()))
-    return "%".join([*words, ""]).upper()
+    core = _CORP_SUFFIXES.sub(" ", name.lower())
+    starts = [
+        re.sub(r"[^a-z0-9]+", "%", s.strip()).rstrip("%") for s in (core, name.lower())
+    ]
+    starts.insert(1, starts[0].replace("%", ""))
+    return [
+        f"{article}{start}%".upper()
+        for start in dict.fromkeys(filter(None, starts))
+        for article in ("", "the ")
+    ]
 
 
-def _socrata_prefix_search(url: str, field: str, name: str, *, timeout=20, limit=None):
-    """Entity names in a Socrata dataset that start with *name* (case-insensitive).
+def _socrata_prefix_search(url: str, field: str, name: str, *, timeout=20):
+    """Entity names in a Socrata dataset that start like *name* (case-insensitive).
 
-    With or without a leading "The". When there are *limit* names or more
-    (default ``_SOCRATA_ROW_LIMIT``), only that many are returned.
+    At most ``_SOCRATA_ROW_LIMIT`` of them.
     """
-    pattern = _socrata_name_pattern(name)
-    if not pattern:
-        return []
     r = requests.get(
         url,
         params={
             "$select": field,
-            "$where": (
+            "$where": " OR ".join(
                 f"upper({field}) like '{pattern}'"
-                f" OR upper({field}) like 'THE {pattern}'"
+                for pattern in _socrata_name_patterns(name)
             ),
-            "$limit": _SOCRATA_ROW_LIMIT if limit is None else limit,
+            "$limit": _SOCRATA_ROW_LIMIT,
         },
         timeout=timeout,
     )
@@ -126,10 +131,15 @@ def _socrata_prefix_search(url: str, field: str, name: str, *, timeout=20, limit
 def us_state_registry_matches(name: str, *, registries=None) -> dict:
     """Per state: the exact-match entity names found, or None if there is no answer.
 
-    No answer: the query failed, or it found no match among more names than one
-    query returns.
+    No answer: the query failed, it found no match among more names than one query
+    returns, or nothing of *name* is left to look for ("The Company", "日本").
+
+    A name of several words is found however the registry writes it; a name typed as
+    one word ("bluesky") is not found when the registry splits it ("BLUE SKY LLC").
     """
     registries = STATE_REGISTRIES if registries is None else registries
+    if not normalize_entity_name(name):
+        return dict.fromkeys(registries)
     out = {}
     for state, (url, field, _) in registries.items():
         try:
@@ -154,12 +164,12 @@ def us_state_registry_matches(name: str, *, registries=None) -> dict:
 def company_us_states(name: str) -> bool | None:
     """True if no state registry in ``STATE_REGISTRIES`` has this exact name.
 
-    None if no registry gave an answer.
+    None if there is no such name in the registries that answered, but one did not.
     """
     results = us_state_registry_matches(name)
     if any(results.values()):
         return False
-    if all(v is None for v in results.values()):
+    if any(v is None for v in results.values()):
         return None
     return True
 

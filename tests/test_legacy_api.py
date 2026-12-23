@@ -3,6 +3,8 @@
 Offline: DNS, RDAP and WHOIS are replaced by fakes.
 """
 
+import pickle
+
 import pytest
 import requests
 
@@ -71,6 +73,26 @@ def test_batch_check_sorts_free_from_registered(registry):
     assert result["dns_negative"] == ["bywhois.io", "free", "registered"]
 
 
+def test_batch_check_asks_whois_about_a_name_that_rdap_calls_free(registry):
+    registry["rdap"]["blocked.com"] = True
+    registry["whois"]["blocked.com"] = False
+    result = brand.batch_check_available(["blocked"], whois_batch_sleep=0)
+    assert result["not_available"] == ["blocked"] and result["available"] == []
+
+
+def test_a_name_without_an_answer_is_asked_again(registry, monkeypatch, capsys):
+    monkeypatch.setattr(base, "sleep", lambda seconds: None)
+    registry["rdap"].update({"free.com": True, "taken.com": False})
+    store = {}
+    base.process_names(["free", "taken", "unanswered"], store)
+    assert store["available_names.p"] == {"free"}
+    assert store["not_available.p"] == {"taken"}
+    assert "unanswered" in capsys.readouterr().out
+    registry["rdap"]["unanswered.com"] = True
+    base.process_names(["free", "taken", "unanswered"], store)
+    assert store["available_names.p"] == {"free", "unanswered"}
+
+
 def test_domain_name_is_available(registry, capsys):
     registry["dns"]["resolves.com"] = True
     registry["rdap"].update({"free.com": True, "registered.com": False})
@@ -104,6 +126,7 @@ def test_platform_checks_ask_the_same_place_as_the_scorers(monkeypatch, platform
     asked, code = [], 404
 
     def get(url, **kwargs):
+        assert kwargs["timeout"]
         asked.append(url)
         return _Resp(code)
 
@@ -131,6 +154,11 @@ def test_platform_checks_do_not_hide_a_network_failure(monkeypatch):
     monkeypatch.setattr(requests, "get", _offline)
     with pytest.raises(requests.ConnectionError):
         brand.is_available_as.npm_package("somename")
+
+
+def test_platform_checks_can_go_to_another_process():
+    check = pickle.loads(pickle.dumps(brand.is_available_as.pypi_project))
+    assert check.func is base.url_says_it_is_available
 
 
 def test_the_platforms_offered_are_the_same():
