@@ -12,6 +12,13 @@ from time import sleep
 
 from dol import PickleFiles
 
+from brand._http import request_with_retry
+from brand._scorers.availability import (
+    _PLATFORM_CHECKS,
+    _ask_registry,
+    _dns_is_available,
+    check_domain,
+)
 from brand.util import print_progress, DFLT_ROOT_DIR, StoreType
 
 
@@ -76,7 +83,8 @@ def domain_exists_whois(domain):
         domain: Domain name (e.g., 'example.com').
 
     Returns:
-        bool: True if domain is registered, False if likely unregistered.
+        bool: True if domain is registered, False if likely unregistered or if the
+        lookup failed (``check_domain`` tells these two apart).
     """
     try:
         w = whois.whois(domain)
@@ -88,15 +96,18 @@ def domain_exists_whois(domain):
 def domain_exists(domain, tld=".com"):
     """
     Check if a domain exists (is registered or resolves).
-    Uses fast DNS check first, then WHOIS if DNS fails to reduce false negatives.
-    Returns False if the domain is likely available (unregistered).
+    Asks DNS first, then the registry (see ``check_domain``).
+    Returns False if the domain is available (unregistered).
 
     Args:
         domain: Domain name (e.g., 'example', 'example.com').
         tld: TLD to append if none provided (default '.com').
 
     Returns:
-        bool: True if domain exists (registered or resolves), False if likely available.
+        bool: True if domain exists (registered or resolves), False if available.
+
+    Raises:
+        ConnectionError: if neither DNS nor the registry gave an answer.
 
     Examples:
         >>> domain_exists('google.com')
@@ -107,16 +118,15 @@ def domain_exists(domain, tld=".com"):
     if "." not in domain:
         domain = domain + tld
 
-    # Fast DNS check first
-    if domain_exists_socket(domain):
-        return True
-
-    # If DNS fails, double-check with WHOIS to reduce false negatives
-    return domain_exists_whois(domain)
+    available = check_domain(domain)["available"]
+    if available is None:
+        raise ConnectionError(f"no registry answered for {domain}")
+    return not available
 
 
 def domain_name_is_available(name, tld=".com"):
-    """
+    """Whether a domain name is free. A check that got no answer is not: it is printed.
+
     >>> name_is_available('google.com')
     False
     >>> name_is_available('asdfaksdjhfsd2384udifyiwue.org')
@@ -133,30 +143,6 @@ def domain_name_is_available(name, tld=".com"):
 name_is_available = domain_name_is_available  # back-compatibility alias
 
 
-def _dns_is_available(domain, timeout=3):
-    """Fast DNS-only check. Returns True if domain does NOT resolve (likely available)."""
-    old_timeout = socket.getdefaulttimeout()
-    try:
-        socket.setdefaulttimeout(timeout)
-        socket.gethostbyname(domain)
-        return False  # resolved -> exists -> not available
-    except (socket.gaierror, socket.timeout, OSError):
-        return True  # no DNS -> likely available
-    finally:
-        socket.setdefaulttimeout(old_timeout)
-
-
-def _whois_is_available(domain):
-    """WHOIS-based check. Returns True if domain appears unregistered."""
-    try:
-        w = whois.whois(domain)
-        if w.domain_name:
-            return False
-        return True
-    except Exception:
-        return True  # whois error on nonsense domains usually means unregistered
-
-
 def batch_check_available(
     names,
     *,
@@ -167,10 +153,10 @@ def batch_check_available(
     on_available=None,
     on_progress=None,
 ):
-    """Two-pass domain availability check: fast DNS then WHOIS verification.
+    """Two-pass domain availability check: fast DNS, then the registry (RDAP and WHOIS).
 
     Pass 1 (fast, parallel): DNS lookup filters out domains that resolve.
-    Pass 2 (slower, parallel): WHOIS verification on DNS-negative candidates.
+    Pass 2 (slower, parallel): the registry, on DNS-negative candidates.
 
     Args:
         names: Iterable of domain names (without TLD).
@@ -183,6 +169,7 @@ def batch_check_available(
 
     Returns:
         dict with keys 'available', 'not_available', 'dns_negative' (pre-whois).
+        A name whose registry gave no answer is in 'dns_negative' only.
     """
     from concurrent.futures import ThreadPoolExecutor, as_completed
 
@@ -219,7 +206,7 @@ def batch_check_available(
 
     def _whois_check(name):
         domain = name + tld if "." not in name else name
-        return name, _whois_is_available(domain)
+        return name, _ask_registry(domain)[0]
 
     whois_total = len(dns_negative)
     batch_size = whois_workers * 2
@@ -235,7 +222,7 @@ def batch_check_available(
                     available.append(name)
                     if on_available:
                         on_available(name)
-                else:
+                elif is_avail is False:
                     whois_not_available.append(name)
 
         checked = min(batch_start + batch_size, whois_total)
@@ -290,6 +277,10 @@ def process_names(
     available_name_msg="---> Found available name: ",
     progress_prints=False,
 ):
+    """Check names one by one and keep the answers in *store*, not to ask again.
+
+    A name whose check got no answer is not kept: the next run asks again.
+    """
     skip_names = already_checked_names(store)
 
     for i, name in enumerate(filter(lambda x: x not in skip_names, names)):
@@ -297,7 +288,14 @@ def process_names(
             sleep(1)
         if progress_prints:
             print_progress(f"{i}: {name}", refresh=same_line_print)
-        if not name_is_available(name + domain_suffix):
+        try:
+            available = check_domain(name + domain_suffix)["available"]
+        except Exception as e:  # one bad name does not stop the others
+            print(f"!!! {type(e).__name__}: {e}")
+            available = None
+        if available is None:
+            print(f"!!! No answer: {name}{domain_suffix}")
+        elif not available:
             add_to_set(store, "not_available.p", name)
         else:
             if available_name_msg:
@@ -609,30 +607,34 @@ class IterableNamespace(SimpleNamespace):
                 yield attr
 
 
+def _platform_url(platform: str, name: str) -> str:
+    template, _ = _PLATFORM_CHECKS[platform]
+    return template.format(name.lower())
+
+
+def _platform_availability_func(platform: str):
+    """The check of a platform scorer, raising where the scorer answers None."""
+    return partial(
+        url_says_it_is_available,
+        name_to_url=partial(_platform_url, platform),
+        request_func=partial(request_with_retry, "GET", timeout=10),
+    )
+
+
 def url_template_base_availability(templates: dict):
     return IterableNamespace(
         **{k: template_based_availability_func(v) for k, v in templates.items()}
     )
 
 
-pypi_package_is_available = template_based_availability_func(
-    "https://pypi.org/project/{}/"
-)
+pypi_package_is_available = _platform_availability_func("pypi")
 
-is_available_as = url_template_base_availability(
-    dict(
-        # www_dot_com="http://www.{}.com",  # produces ConnectionError
-        # domain_name="https://www.namecheap.com/domains/registration/results/?domain={}",  # Example using Namecheap for domain check
-        github_org="https://github.com/{}",
-        # twitter_profile="https://twitter.com/{}",  # response is always 200
-        # instagram_user="https://www.instagram.com/{}/",
-        # reddit_user="https://www.reddit.com/user/{}",  # response is always 200
-        pypi_project="https://pypi.org/project/{}",
-        npm_package="https://www.npmjs.com/package/{}",
-        # facebook_page="https://www.facebook.com/{}",  # response is always 200
-        # linkedin_company="https://www.linkedin.com/company/{}/",  # code 999
-        youtube_channel="https://www.youtube.com/{}",
-    )
+is_available_as = IterableNamespace(
+    github_org=_platform_availability_func("github_org"),
+    pypi_project=_platform_availability_func("pypi"),
+    npm_package=_platform_availability_func("npm"),
+    youtube_channel=_platform_availability_func("youtube"),
+    # X, Reddit and Facebook answer 200 for any name, and LinkedIn 999: no check here
 )
 
 # add some more complex ones

@@ -131,6 +131,18 @@ def _url_is_available(
 # ---------------------------------------------------------------------------
 
 
+def _ask_registry(domain: str, *, confirm_with_whois: bool = True):
+    """``(available, source)`` of *domain* from its registry: see ``check_domain``."""
+    available, source = _rdap_is_available(domain), "rdap"
+    if available is None:
+        available, source = _whois_is_available(domain), "whois"
+    elif available and confirm_with_whois:
+        if _whois_is_available(domain) is False:  # WHOIS shows a record
+            available = False
+        source = "rdap+whois"
+    return available, None if available is None else source
+
+
 def check_domain(domain: str, *, confirm_with_whois: bool = True) -> dict:
     """Is *domain* registered?  Asks the registry only, never a registrar.
 
@@ -153,15 +165,7 @@ def check_domain(domain: str, *, confirm_with_whois: bool = True) -> dict:
     if not _dns_is_available(domain):
         available, source = False, "dns"
     else:
-        available, source = _rdap_is_available(domain), "rdap"
-        if available is None:
-            available, source = _whois_is_available(domain), "whois"
-        elif available and confirm_with_whois:
-            if _whois_is_available(domain) is False:  # WHOIS shows a record
-                available = False
-            source = "rdap+whois"
-        if available is None:
-            source = None
+        available, source = _ask_registry(domain, confirm_with_whois=confirm_with_whois)
     return {
         "domain": domain,
         "available": available,

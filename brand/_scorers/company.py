@@ -23,6 +23,7 @@ Scorers return ``True`` (no conflict found), ``False`` (conflict) or ``None``
 
 import os
 import re
+import unicodedata
 
 import requests
 
@@ -33,6 +34,21 @@ _CORP_SUFFIXES = re.compile(
     r"\b(inc|incorporated|llc|l\.l\.c|ltd|limited|corp|corporation|co|company"
     r"|lp|llp|pllc|pc|plc|the)\b\.?"
 )
+
+
+# the letters that are not a plain one with a mark, as registries write them
+_PLAIN_LETTERS = str.maketrans(
+    {"ø": "o", "ł": "l", "đ": "d", "ß": "ss", "æ": "ae", "œ": "oe"}
+    | {"Ø": "O", "Ł": "L", "Đ": "D", "ẞ": "SS", "Æ": "AE", "Œ": "OE"}
+    | {"ı": "i", "ð": "d", "Ð": "D", "þ": "th", "Þ": "TH"}
+    | dict.fromkeys("™℠®©")  # NFKD would make letters of the first two
+)
+
+
+def _without_accents(s: str) -> str:
+    s = unicodedata.normalize("NFC", s).translate(_PLAIN_LETTERS)
+    decomposed = unicodedata.normalize("NFKD", s).translate(_PLAIN_LETTERS)
+    return "".join(ch for ch in decomposed if not unicodedata.combining(ch))
 
 
 def normalize_entity_name(s: str) -> str:
@@ -47,9 +63,21 @@ def normalize_entity_name(s: str) -> str:
     return re.sub(r"[^a-z0-9]", "", s)
 
 
+def _name_keys(s: str) -> set[str]:
+    """What *s* is compared by: two names that share one of these are the same.
+
+    With its accents taken off, and with its other characters left out: "²" may be a
+    digit of the name or a sign beside it, and either way the name is not free.
+
+    >>> sorted(_name_keys("Élan")), sorted(_name_keys("The Company"))
+    (['elan', 'lan'], [])
+    """
+    return {normalize_entity_name(t) for t in (s, _without_accents(s))} - {""}
+
+
 def _exact_matches(name: str, entity_names) -> list[str]:
-    target = normalize_entity_name(name)
-    return [n for n in entity_names if target and normalize_entity_name(n) == target]
+    target = _name_keys(name)
+    return [n for n in entity_names if target & _name_keys(n)]
 
 
 # ---------------------------------------------------------------------------
@@ -81,15 +109,64 @@ STATE_REGISTRIES = {
 }
 
 
-def _socrata_prefix_search(url: str, field: str, name: str, *, timeout=20, limit=50):
-    """Entity names in a Socrata dataset that start with *name* (case-insensitive)."""
-    word = re.sub(r"[^A-Za-z0-9]", "", name).upper()
+# The most rows one query may return. Thousands of names can start with a common
+# word; Socrata itself sends no more than 1000 unless a limit is given.
+_SOCRATA_ROW_LIMIT = 50_000
+
+
+def _socrata_name_patterns(name: str) -> list[str]:
+    """``like`` patterns for the entity names that could be *name*, written in any way.
+
+    Its words with anything between them, and with the suffix that is otherwise left
+    out ("Co-op" starts with one). An accented letter may be anything, since a registry
+    may write it with or without. Each also after a "The". None when no letter is left
+    to look for ("É Inc"): these patterns would match too much, or nothing.
+
+    >>> _socrata_name_patterns("Blue-Sky")
+    ['BLUE%SKY%', 'THE BLUE%SKY%']
+    >>> _socrata_name_patterns("Zoë Co-op")
+    ['ZO%OP%', 'THE ZO%OP%', 'ZO%CO%OP%', 'THE ZO%CO%OP%']
+    """
+    name = unicodedata.normalize("NFC", name).lower()
+    core = _CORP_SUFFIXES.sub(" ", name)
+    if not re.search(r"[a-z0-9]", core):
+        return []
+    starts = [re.sub(r"[^a-z0-9]+", "%", s.strip()) for s in (core, name)]
+    return [
+        f"{article}{start.rstrip('%')}%".upper()
+        for start in dict.fromkeys(starts)
+        if start.strip("%")
+        for article in ("", "the ")
+    ]
+
+
+def _socrata_plain_patterns(name: str) -> list[str]:
+    """The likeliest ways to write *name* only, for when there are too many others.
+
+    >>> _socrata_plain_patterns("A.B.C.")
+    ['ABC%', 'A B C%', 'A.B.C.%']
+    """
+    plain = _without_accents(name).upper()
+    words = re.findall(r"[A-Z0-9]+", plain)
+    as_typed = re.sub(r"[^A-Z0-9 .&-]+", "%", plain).strip()
+    return [f"{s}%" for s in dict.fromkeys(["".join(words), " ".join(words), as_typed])]
+
+
+def _socrata_prefix_search(
+    url: str, field: str, name: str, *, timeout=20, patterns=_socrata_name_patterns
+):
+    """Entity names in a Socrata dataset that start like *name* (case-insensitive).
+
+    At most ``_SOCRATA_ROW_LIMIT`` of them.
+    """
     r = requests.get(
         url,
         params={
             "$select": field,
-            "$where": f"upper({field}) like '{word}%'",
-            "$limit": limit,
+            "$where": " OR ".join(
+                f"upper({field}) like '{pattern}'" for pattern in patterns(name)
+            ),
+            "$limit": _SOCRATA_ROW_LIMIT,
         },
         timeout=timeout,
     )
@@ -98,14 +175,38 @@ def _socrata_prefix_search(url: str, field: str, name: str, *, timeout=20, limit
 
 
 def us_state_registry_matches(name: str, *, registries=None) -> dict:
-    """Per state: the exact-match entity names found, or None if the query failed."""
+    """Per state: the exact-match entity names found, or None if there is no answer.
+
+    No answer: the query failed, it found no match among more names than one query
+    returns, or nothing of *name* is left to look for ("The Company", "日本"). For a
+    name without a plain letter ("É", "ÆØ") only its plain spelling is looked for, so
+    there is no answer when that is not found.
+
+    A name of several words is found however the registry writes it; a name typed as
+    one word ("bluesky") is not found when the registry splits it ("BLUE SKY LLC"), nor
+    one typed without its accents ("Zoe") when the registry has them ("ZOË LLC").
+    """
     registries = STATE_REGISTRIES if registries is None else registries
+    if not _name_keys(name):
+        return dict.fromkeys(registries)
     out = {}
+    is_searchable = bool(_socrata_name_patterns(name))
     for state, (url, field, _) in registries.items():
         try:
-            out[state] = _exact_matches(name, _socrata_prefix_search(url, field, name))
+            entity_names, is_cut = [], True
+            if is_searchable:
+                entity_names = _socrata_prefix_search(url, field, name)
+                is_cut = len(entity_names) >= _SOCRATA_ROW_LIMIT
+            matches = _exact_matches(name, entity_names)
+            if is_cut and not matches:
+                plain = _socrata_prefix_search(
+                    url, field, name, patterns=_socrata_plain_patterns
+                )
+                matches = _exact_matches(name, plain)
         except (requests.RequestException, ValueError):
             out[state] = None
+            continue
+        out[state] = None if is_cut and not matches else matches
     return out
 
 
@@ -120,12 +221,12 @@ def us_state_registry_matches(name: str, *, registries=None) -> dict:
 def company_us_states(name: str) -> bool | None:
     """True if no state registry in ``STATE_REGISTRIES`` has this exact name.
 
-    None if every registry query failed.
+    None if there is no such name in the registries that answered, but one did not.
     """
     results = us_state_registry_matches(name)
     if any(results.values()):
         return False
-    if all(v is None for v in results.values()):
+    if any(v is None for v in results.values()):
         return None
     return True
 
@@ -283,12 +384,12 @@ def trademark_conflicts_us(
 
     ``classes=None`` means any class.
     """
-    target = normalize_entity_name(name)
+    target = _name_keys(name)
     return [
         t
         for t in uspto_trademarks(name)
         if t["alive"]
-        and normalize_entity_name(t["wordmark"]) == target
+        and target & _name_keys(t["wordmark"])
         and (classes is None or set(t["classes"]) & set(classes))
     ]
 

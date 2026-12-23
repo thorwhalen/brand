@@ -285,6 +285,23 @@ def _compare(actual, op: str, value) -> bool:
     return ops.get(op, ops[">="])(actual, value)
 
 
+def _saved_candidates(results) -> list[dict]:
+    """The candidates in the saved ``results.json`` of a stage of any type.
+
+    >>> _saved_candidates([{"name": "lumex", "scores": {}}])  # Score
+    [{'name': 'lumex', 'scores': {}}]
+    >>> _saved_candidates({"names": ["lumex"], "count": 1})  # Generate
+    [{'name': 'lumex', 'scores': {}}]
+    >>> _saved_candidates({"before": 9, "after": 0, "candidates": []})  # Filter
+    []
+    """
+    if isinstance(results, list):
+        return results
+    if "candidates" in results:
+        return results["candidates"]
+    return [{"name": name, "scores": {}} for name in results["names"]]
+
+
 # ---------------------------------------------------------------------------
 # Main pipeline runner
 # ---------------------------------------------------------------------------
@@ -354,15 +371,16 @@ def run_pipeline(
     if resume_from is not None and resume_from > 0:
         # Load candidates from previous stage
         prev_stage_idx = resume_from - 1
-        prev_dirs = sorted(
-            d
-            for d in os.listdir(proj_dir)
-            if d.startswith(f"stage_{prev_stage_idx:02d}_")
-        )
-        if prev_dirs:
-            prev_path = os.path.join(proj_dir, prev_dirs[0], "results.json")
+        if 0 <= prev_stage_idx < len(stages):
+            stage_type = next(
+                t.__name__.lower()
+                for t in (Generate, Score, Filter)
+                if isinstance(stages[prev_stage_idx], t)
+            )
+            prev_dir = f"stage_{prev_stage_idx:02d}_{stage_type}"
+            prev_path = os.path.join(proj_dir, prev_dir, "results.json")
             if os.path.exists(prev_path):
-                candidates = _read_json(prev_path)
+                candidates = _saved_candidates(_read_json(prev_path))
         if candidates is None:
             raise FileNotFoundError(
                 f"Cannot resume from stage {resume_from}: "
@@ -377,7 +395,9 @@ def run_pipeline(
     for i, stage in enumerate(stages[start_idx:], start=start_idx):
         if isinstance(stage, Generate):
             if candidates is not None:
-                # Already have candidates, skip generate
+                # Already have candidates, skip generate: save them to resume from
+                sdir = _stage_dir(proj_dir, i, "generate")
+                _write_json(os.path.join(sdir, "results.json"), candidates)
                 continue
             raw_names = _run_generate(stage, context=context)
             candidates = [{"name": n, "scores": {}} for n in raw_names]
