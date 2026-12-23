@@ -285,6 +285,23 @@ def _compare(actual, op: str, value) -> bool:
     return ops.get(op, ops[">="])(actual, value)
 
 
+def _saved_candidates(results) -> list[dict]:
+    """The candidates in the saved ``results.json`` of a stage of any type.
+
+    >>> _saved_candidates([{"name": "lumex", "scores": {}}])  # Score
+    [{'name': 'lumex', 'scores': {}}]
+    >>> _saved_candidates({"names": ["lumex"], "count": 1})  # Generate
+    [{'name': 'lumex', 'scores': {}}]
+    >>> _saved_candidates({"before": 9, "after": 0, "candidates": []})  # Filter
+    []
+    """
+    if isinstance(results, list):
+        return results
+    if "candidates" in results:
+        return results["candidates"]
+    return [{"name": name, "scores": {}} for name in results["names"]]
+
+
 # ---------------------------------------------------------------------------
 # Main pipeline runner
 # ---------------------------------------------------------------------------
@@ -362,7 +379,7 @@ def run_pipeline(
         if prev_dirs:
             prev_path = os.path.join(proj_dir, prev_dirs[0], "results.json")
             if os.path.exists(prev_path):
-                candidates = _read_json(prev_path)
+                candidates = _saved_candidates(_read_json(prev_path))
         if candidates is None:
             raise FileNotFoundError(
                 f"Cannot resume from stage {resume_from}: "

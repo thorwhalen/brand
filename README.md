@@ -219,6 +219,8 @@ from brand import domain_name_is_available
 domain_name_is_available("google")  # False
 ```
 
+They ask the same places as the scorers. When a check gets no answer (offline, throttled), `domain_name_is_available` says so and returns `False`, the `is_available_as` platform checks raise, and `batch_check_available` leaves the name out of both `available` and `not_available` (it stays in `dns_negative`). `check_domain` returns `None` in its `available` field for the same case.
+
 ## AI-Assisted Workflows
 
 ### Generate names with AI
