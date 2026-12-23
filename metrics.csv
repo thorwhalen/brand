@@ -1,8 +1,16 @@
 metric,value
 schema_version,1.0
-timestamp,2026-12-23T18:38:34.976696Z
-commit_sha,20b0899c27dd69bb7c0a84a59cd9fdf81a740cae
-commit_message,Merge b86b3290c888be5baf530fe8b8bda0ea89778a3c into de95ee2e069acfb3059d0a611c8a9795af3b4d5f
+timestamp,2026-12-23T18:38:36.385743Z
+commit_sha,b86b3290c888be5baf530fe8b8bda0ea89778a3c
+commit_message,"An unanswered registry makes a name unknown; resume reads the right stage
+
+- company_us_states returns None when a registry gave no answer and the others have
+  no such name, and finds names with marks or a suffix word in them (""A.B.C."", ""Co-op"").
+- A name whose domain check got no answer is not stored, so it is asked again.
+- run_pipeline(resume_from=) prefers the folder of the pipeline's own stage, and given
+  names are saved to resume from.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>"
 python_version,3.10
 metrics.umpyre_stats.num_functions,187
 metrics.umpyre_stats.num_classes,9
@@ -31,4 +39,4 @@ metrics.coverage.branch_coverage,0.0
 metrics.coverage.statements_covered,0
 metrics.coverage.statements_total,0
 metrics.coverage.error,No coverage file found
-collection_duration_seconds,1.1645715236663818
+collection_duration_seconds,1.444854736328125
